@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
 func TestDynamicCollectorsRejectUnknownKeysAndLabels(t *testing.T) {
 	document := bson.M{
 		"metrics": bson.M{
-			"commands":         bson.M{"find": bson.M{"total": 1, "failed": 0}, "evilCommand": bson.M{"total": 99}},
+			"commands":         bson.M{"find": bson.M{"total": 0, "failed": 0}, "evilCommand": bson.M{"total": 99}},
 			"aggStageCounters": bson.M{"$group": 1, "$evilStage": 99},
 			"operatorCounters": bson.M{"expressions": bson.M{"$eq": 1, "$evilOperator": 99}},
 		},
@@ -62,4 +63,16 @@ func TestDynamicCollectorsRejectUnknownKeysAndLabels(t *testing.T) {
 			}
 		}
 	}
+	commands := familiesByName(families)["mongodb_server_status_commands_total"]
+	if metricWithLabels(commands, map[string]string{"command": "find", "outcome": "total"}) == nil || metricWithLabels(commands, map[string]string{"command": "find", "outcome": "failed"}) == nil {
+		t.Fatal("approved zero command counters were omitted")
+	}
+}
+
+func familiesByName(families []*dto.MetricFamily) map[string]*dto.MetricFamily {
+	byName := make(map[string]*dto.MetricFamily, len(families))
+	for _, family := range families {
+		byName[family.GetName()] = family
+	}
+	return byName
 }

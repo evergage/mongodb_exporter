@@ -55,15 +55,40 @@ type snapshotValue struct {
 }
 
 type Module struct {
+	definitions  []metricDefinition
 	descriptors  map[string]familyDescriptor
 	decodeErrors *prometheus.CounterVec
 	unknownKeys  *prometheus.CounterVec
 }
 
+type moduleScope uint8
+
+const (
+	moduleScopeAll moduleScope = iota
+	moduleScopeWiredTiger
+	moduleScopeDetailed
+)
+
+// New returns the complete modern server-status module.
 func New() *Module {
+	return newModule(moduleScopeAll)
+}
+
+// NewWiredTiger returns the fast-scrape modern module.
+func NewWiredTiger() *Module {
+	return newModule(moduleScopeWiredTiger)
+}
+
+// NewDetailed returns the detailed-scrape modern module.
+func NewDetailed() *Module {
+	return newModule(moduleScopeDetailed)
+}
+
+func newModule(scope moduleScope) *Module {
+	definitions := definitionsForScope(scope)
 	schemas := make(map[string]map[string]bool)
 	helps := make(map[string]string)
-	for _, d := range metricDefinitions {
+	for _, d := range definitions {
 		labels := schemas[d.Family]
 		if labels == nil {
 			labels = make(map[string]bool)
@@ -89,9 +114,39 @@ func New() *Module {
 		sort.Strings(names)
 		descriptors[family] = familyDescriptor{prometheus.NewDesc(family, helps[family], names, nil), names}
 	}
-	return &Module{descriptors: descriptors,
+	module := &Module{
+		definitions:  definitions,
+		descriptors:  descriptors,
 		decodeErrors: prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "decode_errors_total", Help: "Total modern server-status metric-family decode failures."}, []string{"family"}),
-		unknownKeys:  prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "unknown_keys_total", Help: "Total ignored unknown keys in bounded modern server-status families."}, []string{"family"})}
+	}
+	if scope != moduleScopeWiredTiger {
+		module.unknownKeys = prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "unknown_keys_total", Help: "Total ignored unknown keys in bounded modern server-status families."}, []string{"family"})
+	}
+	return module
+}
+
+func definitionsForScope(scope moduleScope) []metricDefinition {
+	if scope == moduleScopeAll {
+		return metricDefinitions
+	}
+	count := 0
+	for _, d := range metricDefinitions {
+		if definitionInScope(d, scope) {
+			count++
+		}
+	}
+	definitions := make([]metricDefinition, 0, count)
+	for _, d := range metricDefinitions {
+		if definitionInScope(d, scope) {
+			definitions = append(definitions, d)
+		}
+	}
+	return definitions
+}
+
+func definitionInScope(d metricDefinition, scope moduleScope) bool {
+	wiredTiger := len(d.PathSegments) > 0 && d.PathSegments[0] == "wiredTiger"
+	return (scope == moduleScopeWiredTiger && wiredTiger) || (scope == moduleScopeDetailed && !wiredTiger)
 }
 func (m *Module) Describe(ch chan<- *prometheus.Desc) {
 	families := make([]string, 0, len(m.descriptors))
@@ -103,13 +158,15 @@ func (m *Module) Describe(ch chan<- *prometheus.Desc) {
 		ch <- m.descriptors[family].desc
 	}
 	m.decodeErrors.Describe(ch)
-	m.unknownKeys.Describe(ch)
+	if m.unknownKeys != nil {
+		m.unknownKeys.Describe(ch)
+	}
 }
 func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 	grouped := make(map[string][]sample)
 	failures := make(map[string]FamilyError)
 	snapshots := snapshotValues(raw)
-	for _, d := range metricDefinitions {
+	for _, d := range m.definitions {
 		value := lookupDefinition(raw, d)
 		if value.Type == 0 || value.Type == bsontype.Null {
 			continue
@@ -158,9 +215,13 @@ func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 		report.Errors = append(report.Errors, failure)
 		m.decodeErrors.WithLabelValues(family).Inc()
 	}
-	m.recordUnknownKeys(raw)
+	if m.unknownKeys != nil {
+		m.recordUnknownKeys(raw)
+	}
 	m.decodeErrors.Collect(ch)
-	m.unknownKeys.Collect(ch)
+	if m.unknownKeys != nil {
+		m.unknownKeys.Collect(ch)
+	}
 	return report
 }
 func lookupDefinition(raw bson.Raw, d metricDefinition) bson.RawValue {

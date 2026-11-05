@@ -210,7 +210,7 @@ func (c *Contract) ValidatePolicy() error {
 	if got != c.SeriesCeilings {
 		return fmt.Errorf("derived ceilings %+v do not match %+v", got, c.SeriesCeilings)
 	}
-	wantSizes := map[string]int{"commands": 60, "aggregation_stages": 49, "operators_expressions": 141, "operators_groupAccumulators": 14, "operators_match": 35, "operators_windowAccumulators": 20}
+	wantSizes := map[string]int{"commands": 218, "aggregation_stages": 49, "operators_expressions": 141, "operators_groupAccumulators": 14, "operators_match": 35, "operators_windowAccumulators": 20}
 	for name, want := range wantSizes {
 		values := c.DynamicVocabularies[name]
 		if len(values) != want {

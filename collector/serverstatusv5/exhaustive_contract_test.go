@@ -18,8 +18,8 @@ import (
 
 func TestFixtureLeafInventoryPreservesLiteralKeysAndTypes(t *testing.T) {
 	contract, paths := loadCoverageInputs(t)
-	if len(paths) != 1581 || len(contract.Entries) != 1581 {
-		t.Fatalf("paths=%d entries=%d, want 1581 each", len(paths), len(contract.Entries))
+	if len(paths) != 1904 || len(contract.Entries) != 1904 {
+		t.Fatalf("paths=%d entries=%d, want 1904 each", len(paths), len(contract.Entries))
 	}
 	seen := map[string]bool{}
 	for _, leaf := range paths {
@@ -117,7 +117,7 @@ func TestGeneratedDefinitionsUsePreSplitPaths(t *testing.T) {
 
 func TestDynamicVocabulariesAndUnknownDiagnostics(t *testing.T) {
 	contract := loadPolicyContract(t)
-	want := map[string]int{"commands": 60, "aggregation_stages": 49, "operators_expressions": 141, "operators_groupAccumulators": 14, "operators_match": 35, "operators_windowAccumulators": 20}
+	want := map[string]int{"commands": 218, "aggregation_stages": 49, "operators_expressions": 141, "operators_groupAccumulators": 14, "operators_match": 35, "operators_windowAccumulators": 20}
 	for name, size := range want {
 		if got := len(contract.DynamicVocabularies[name]); got != size {
 			t.Errorf("%s=%d want %d", name, got, size)
@@ -266,12 +266,12 @@ func TestAnchoredSnapshotTimestampSelection(t *testing.T) {
 func TestFixtureSnapshotAndStringMetrics(t *testing.T) {
 	primary := gatherFixture(t, "primary")
 	checks := map[string]float64{
-		"mongodb_server_status_repl_last_write_last_write_date_milliseconds":                             1790024728000,
-		"mongodb_server_status_repl_last_write_majority_write_date_milliseconds":                         1790024728000,
-		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_seconds":   1790024728,
-		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_increment": 2424,
-		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_seconds":   1790024428,
-		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_increment": 2424,
+		"mongodb_server_status_repl_last_write_last_write_date_milliseconds":                             1577934245000,
+		"mongodb_server_status_repl_last_write_majority_write_date_milliseconds":                         1577934245000,
+		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_seconds":   1577934245,
+		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_increment": 7,
+		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_seconds":   1577933945,
+		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_increment": 7,
 	}
 	for family, want := range checks {
 		if got := metricValueDTO(metricWithLabels(primary[family], nil)); got != want {

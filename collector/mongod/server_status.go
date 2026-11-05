@@ -140,14 +140,24 @@ func (status *ServerStatus) Describe(ch chan<- *prometheus.Desc) {
 	}
 }
 
-// GetServerStatus returns the server status info.
-func GetServerStatus(client *mongo.Client) *ServerStatus {
+// GetRawServerStatus returns the raw response from the serverStatus command.
+func GetRawServerStatus(client *mongo.Client) (bson.Raw, error) {
+	log.Debug("Collecting raw Server Status")
 	var raw bson.Raw
 	err := client.Database("admin").RunCommand(context.TODO(), bson.D{
 		{Key: "serverStatus", Value: 1},
 		{Key: "recordStats", Value: 0},
 		{Key: "opLatencies", Value: bson.M{"histograms": true}},
 	}).Decode(&raw)
+	if err != nil {
+		return nil, err
+	}
+	return raw, nil
+}
+
+// GetServerStatus returns the server status info.
+func GetServerStatus(client *mongo.Client) *ServerStatus {
+	raw, err := GetRawServerStatus(client)
 	if err != nil {
 		log.Errorf("Failed to get server status: %s", err)
 		return nil
