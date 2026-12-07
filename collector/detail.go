@@ -11,29 +11,32 @@ import (
 
 	"github.com/percona/mongodb_exporter/collector/mongod"
 	"github.com/percona/mongodb_exporter/collector/serverstatusv5"
+	"github.com/percona/mongodb_exporter/internal/detailmetrics"
 )
 
 // NewDetailedHandler returns a modern server-status handler with persistent
 // diagnostic counters and request-local raw response handling.
-func NewDetailedHandler(exporter *MongodbCollector) http.Handler {
+func NewDetailedHandler(exporter *MongodbCollector, rules detailmetrics.Rules) http.Handler {
 	return newDetailedHandler(
 		func() *mongo.Client { return exporter.getClient() },
 		mongod.GetRawServerStatus,
 		exporter.Opts.SuppressServerStatusV5,
+		rules,
 	)
 }
 
 type detailedClientGetter func() *mongo.Client
 type detailedRawGetter func(*mongo.Client) (bson.Raw, error)
 
-func newDetailedHandler(getClient detailedClientGetter, getRaw detailedRawGetter, suppressed bool) http.Handler {
-	module := serverstatusv5.NewDetailed()
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if suppressed {
+func newDetailedHandler(getClient detailedClientGetter, getRaw detailedRawGetter, suppressed bool, rules detailmetrics.Rules) http.Handler {
+	if suppressed || !rules.Enabled() {
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			http.Error(w, "detailed MongoDB server-status collection is disabled", http.StatusServiceUnavailable)
-			return
-		}
+		})
+	}
 
+	module := serverstatusv5.NewDetailed(rules)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		client := getClient()
 		if client == nil {
 			http.Error(w, "unable to create MongoDB client", http.StatusServiceUnavailable)
@@ -56,20 +59,24 @@ func newDetailedHandler(getClient detailedClientGetter, getRaw detailedRawGetter
 }
 
 // newDetailedMetricsHandler creates a fresh modern-only registry and raw
-// collector for one response. The handler supplies its reusable module so
-// diagnostics persist, while the registry and copied raw stay request-local.
+// collector for one response. The reusable module preserves diagnostics;
+// the collector reads the raw response returned for this request.
 func newDetailedMetricsHandler(module *serverstatusv5.Module, raw bson.Raw) http.Handler {
 	registry := prometheus.NewRegistry()
 	collector := &detailedRawCollector{
 		module: module,
-		raw:    append(bson.Raw(nil), raw...),
+		raw:    raw,
 	}
 	if err := registry.Register(collector); err != nil {
 		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			http.Error(w, fmt.Sprintf("failed to register detailed metrics: %v", err), http.StatusInternalServerError)
 		})
 	}
-	return promhttp.HandlerFor(registry, promhttp.HandlerOpts{ErrorHandling: promhttp.HTTPErrorOnError})
+	return newDetailedExpositionHandler(registry)
+}
+
+func newDetailedExpositionHandler(gatherer prometheus.Gatherer) http.Handler {
+	return promhttp.HandlerFor(detailmetrics.DetailGatherer(gatherer), promhttp.HandlerOpts{ErrorHandling: promhttp.HTTPErrorOnError})
 }
 
 type detailedRawCollector struct {

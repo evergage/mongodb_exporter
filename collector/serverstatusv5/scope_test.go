@@ -7,10 +7,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/percona/mongodb_exporter/internal/detailmetrics"
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 	"go.mongodb.org/mongo-driver/bson"
 )
+
+func matchAllDetailed(t *testing.T) *Module {
+	t.Helper()
+	rules, err := detailmetrics.Compile([]string{"*"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return NewDetailed(rules)
+}
 
 func gatherScopedModule(t *testing.T, module *Module, raw bson.Raw) map[string]*dto.MetricFamily {
 	t.Helper()
@@ -80,7 +90,7 @@ func assertScopedSetsDisjoint(t *testing.T, left, right map[string]struct{}, kin
 
 func TestScopedDescriptorsAndFixtureIdentitiesAreDisjoint(t *testing.T) {
 	wiredTigerDescriptors := scopedDescriptorFamilies(NewWiredTiger())
-	detailedDescriptors := scopedDescriptorFamilies(NewDetailed())
+	detailedDescriptors := scopedDescriptorFamilies(matchAllDetailed(t))
 	assertScopedSetsDisjoint(t, wiredTigerDescriptors, detailedDescriptors, "descriptor family")
 	if got, want := mergeScopedSets(wiredTigerDescriptors, detailedDescriptors), scopedDescriptorFamilies(New()); !reflect.DeepEqual(got, want) {
 		t.Fatalf("scoped descriptor union has %d families, complete module has %d", len(got), len(want))
@@ -88,7 +98,7 @@ func TestScopedDescriptorsAndFixtureIdentitiesAreDisjoint(t *testing.T) {
 
 	for _, role := range []string{"primary", "secondary"} {
 		wiredTiger := scopedMetricIdentities(t, gatherScopedFixture(t, NewWiredTiger(), role))
-		detailed := scopedMetricIdentities(t, gatherScopedFixture(t, NewDetailed(), role))
+		detailed := scopedMetricIdentities(t, gatherScopedFixture(t, matchAllDetailed(t), role))
 		complete := scopedMetricIdentities(t, gatherScopedFixture(t, New(), role))
 		assertScopedSetsDisjoint(t, wiredTiger, detailed, role+" sample identity")
 		if got, want := mergeScopedSets(wiredTiger, detailed), complete; !reflect.DeepEqual(got, want) {
@@ -197,7 +207,7 @@ func TestScopedDiagnosticsFollowDefinitions(t *testing.T) {
 	if len(fastReport.Errors) != 1 || fastReport.Errors[0].Family != wiredTiger.Family {
 		t.Fatalf("fast decode errors=%+v, want only %s", fastReport.Errors, wiredTiger.Family)
 	}
-	detailReport := collectScopedReport(NewDetailed(), raw)
+	detailReport := collectScopedReport(matchAllDetailed(t), raw)
 	if len(detailReport.Errors) != 1 || detailReport.Errors[0].Family != detailed.Family {
 		t.Fatalf("detail decode errors=%+v, want only %s", detailReport.Errors, detailed.Family)
 	}
@@ -215,7 +225,7 @@ func TestScopedDiagnosticsFollowDefinitions(t *testing.T) {
 	if _, exists := fastFamilies["mongodb_server_status_unknown_keys_total"]; exists {
 		t.Fatal("fast scope emitted unknown-key diagnostics")
 	}
-	detailFamilies := gatherScopedModule(t, NewDetailed(), unknownRaw)
+	detailFamilies := gatherScopedModule(t, matchAllDetailed(t), unknownRaw)
 	unknown := requiredScopedMetric(t, detailFamilies, "mongodb_server_status_unknown_keys_total", map[string]string{"family": "commands"})
 	if got := metricValueDTO(unknown); got != 1 {
 		t.Fatalf("detail unknown-key diagnostic=%v, want 1", got)
@@ -267,7 +277,7 @@ func TestScopedModulesDoNotLeakRoleTransitions(t *testing.T) {
 
 	detailedPresence := map[string]bool{}
 	for _, role := range roles {
-		families := gatherScopedFixture(t, NewDetailed(), role)
+		families := gatherScopedFixture(t, matchAllDetailed(t), role)
 		detailedPresence[role] = metricWithLabels(families[commandsFamily], map[string]string{"command": "insert", "outcome": "total"}) != nil
 	}
 	if detailedPresence["primary"] == detailedPresence["secondary"] {
@@ -275,7 +285,7 @@ func TestScopedModulesDoNotLeakRoleTransitions(t *testing.T) {
 	}
 	for _, sequence := range [][]string{{"primary", "secondary"}, {"secondary", "primary"}} {
 		t.Run("detailed-"+sequence[0]+"-to-"+sequence[1], func(t *testing.T) {
-			collector := &rawModuleCollector{module: NewDetailed(), raw: loadFixtureRaw(t, sequence[0])}
+			collector := &rawModuleCollector{module: matchAllDetailed(t), raw: loadFixtureRaw(t, sequence[0])}
 			registry := prometheus.NewPedanticRegistry()
 			if err := registry.Register(collector); err != nil {
 				t.Fatal(err)

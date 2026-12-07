@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/percona/mongodb_exporter/internal/detailmetrics"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/bsontype"
@@ -59,6 +60,7 @@ type Module struct {
 	descriptors  map[string]familyDescriptor
 	decodeErrors *prometheus.CounterVec
 	unknownKeys  *prometheus.CounterVec
+	rules        detailmetrics.Rules
 }
 
 type moduleScope uint8
@@ -71,21 +73,38 @@ const (
 
 // New returns the complete modern server-status module.
 func New() *Module {
-	return newModule(moduleScopeAll)
+	return newModule(moduleScopeAll, detailmetrics.Rules{})
 }
 
 // NewWiredTiger returns the fast-scrape modern module.
 func NewWiredTiger() *Module {
-	return newModule(moduleScopeWiredTiger)
+	return newModule(moduleScopeWiredTiger, detailmetrics.Rules{})
 }
 
 // NewDetailed returns the detailed-scrape modern module.
-func NewDetailed() *Module {
-	return newModule(moduleScopeDetailed)
+func NewDetailed(rules detailmetrics.Rules) *Module {
+	return newModule(moduleScopeDetailed, rules)
 }
 
-func newModule(scope moduleScope) *Module {
+func newModule(scope moduleScope, rules detailmetrics.Rules) *Module {
 	definitions := definitionsForScope(scope)
+	if scope == moduleScopeDetailed {
+		selected := definitions[:0]
+		for _, d := range definitions {
+			publicName, ok := detailmetrics.PublicName(d.Family)
+			if !ok {
+				continue
+			}
+			deferredLabel := d.ValueLabel
+			if d.Transform == "string_info" {
+				deferredLabel = "method"
+			}
+			if rules.MayMatch(publicName, d.FixedLabels, deferredLabel) {
+				selected = append(selected, d)
+			}
+		}
+		definitions = selected
+	}
 	schemas := make(map[string]map[string]bool)
 	helps := make(map[string]string)
 	for _, d := range definitions {
@@ -117,6 +136,7 @@ func newModule(scope moduleScope) *Module {
 	module := &Module{
 		definitions:  definitions,
 		descriptors:  descriptors,
+		rules:        rules,
 		decodeErrors: prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "decode_errors_total", Help: "Total modern server-status metric-family decode failures."}, []string{"family"}),
 	}
 	if scope != moduleScopeWiredTiger {
@@ -165,19 +185,31 @@ func (m *Module) Describe(ch chan<- *prometheus.Desc) {
 func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 	grouped := make(map[string][]sample)
 	failures := make(map[string]FamilyError)
-	snapshots := snapshotValues(raw)
+	var snapshots map[string]snapshotValue
 	for _, d := range m.definitions {
 		value := lookupDefinition(raw, d)
 		if value.Type == 0 || value.Type == bsontype.Null {
 			continue
 		}
-		labels := copyLabels(d.FixedLabels)
+		labels := d.FixedLabels
+		if d.ValueLabel != "" || d.Transform == "string_info" {
+			labels = copyLabels(d.FixedLabels)
+		}
+		if snapshots == nil && (d.Transform == "snapshot_seconds" || d.Transform == "snapshot_increment") {
+			snapshots = snapshotValues(raw)
+		}
 		numeric, err := metricValue(value, d, labels, snapshots)
 		if err != nil {
 			if _, ok := failures[d.Family]; !ok {
 				failures[d.Family] = FamilyError{d.Family, d.SourcePath, err}
 			}
 			continue
+		}
+		if m.rules.Enabled() && (d.ValueLabel != "" || d.Transform == "string_info") {
+			publicName, _ := detailmetrics.PublicName(d.Family)
+			if !m.rules.Match(publicName, labels) {
+				continue
+			}
 		}
 		grouped[d.Family] = append(grouped[d.Family], sample{d, numeric, labels})
 	}

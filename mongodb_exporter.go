@@ -30,6 +30,7 @@ import (
 	pmmVersion "github.com/percona/pmm/version"
 
 	"github.com/percona/mongodb_exporter/collector"
+	"github.com/percona/mongodb_exporter/internal/detailmetrics"
 	"github.com/percona/mongodb_exporter/shared"
 )
 
@@ -49,6 +50,7 @@ var (
 	mongodbCollectConnPoolStatsF   = kingpin.Flag("collect.connpoolstats", "Collect MongoDB connpoolstats").Bool()
 	suppressCollectShardingStatusF = kingpin.Flag("suppress.collectshardingstatus", "Suppress the collection of Sharding Status").Default("false").Bool()
 	suppressSSV5F                  = kingpin.Flag("suppress.collectserverstatusv5", "Suppress the modern MongoDB 5 server-status metric module").Default("false").Bool()
+	detailConfigF                  = kingpin.Flag("collector.detail-config", "Detailed metric selection YAML file.").PlaceHolder("PATH").String()
 
 	uriF = kingpin.Flag("mongodb.uri", "MongoDB URI, format").
 		PlaceHolder("[mongodb://][user:pass@]host1[:port1][,host2[:port2],...][/database][?options]").
@@ -77,6 +79,12 @@ func main() {
 		os.Exit(0)
 	}
 
+	rules, err := detailmetrics.Load(*detailConfigF)
+	if err != nil {
+		log.Errorf("Failed to load detail metric configuration: %s", err)
+		os.Exit(1)
+	}
+
 	// TODO: Maybe we should move version.Info() and version.BuildContext() to https://github.com/percona/exporter_shared
 	// See: https://jira.percona.com/browse/PMM-3250 and https://github.com/percona/mongodb_exporter/pull/132#discussion_r262227248
 	log.Infoln("Starting", program, version.Info())
@@ -95,13 +103,13 @@ func main() {
 	})
 	prometheus.MustRegister(programCollector, mongodbCollector)
 
-	fastHandler, detailHandler := newMetricsHandlers(mongodbCollector)
+	fastHandler, detailHandler := newMetricsHandlers(mongodbCollector, rules)
 	exporter_shared.RunServerWithDetail("MongoDB", *listenAddressF, *metricsPathF, fastHandler, detailHandler)
 }
 
-func newMetricsHandlers(mongodbCollector *collector.MongodbCollector) (http.Handler, http.Handler) {
-	fast := promhttp.InstrumentMetricHandler(prometheus.DefaultRegisterer, promhttp.HandlerFor(prometheus.DefaultGatherer, promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}))
-	return fast, collector.NewDetailedHandler(mongodbCollector)
+func newMetricsHandlers(mongodbCollector *collector.MongodbCollector, rules detailmetrics.Rules) (http.Handler, http.Handler) {
+	fast := promhttp.InstrumentMetricHandler(prometheus.DefaultRegisterer, promhttp.HandlerFor(detailmetrics.FastGatherer(prometheus.DefaultGatherer), promhttp.HandlerOpts{ErrorHandling: promhttp.ContinueOnError}))
+	return fast, collector.NewDetailedHandler(mongodbCollector, rules)
 }
 
 // initVersionInfo sets version info

@@ -15,6 +15,7 @@ require (
 	github.com/stretchr/testify v1.6.1
 	go.mongodb.org/mongo-driver v1.8.6
 	gopkg.in/alecthomas/kingpin.v2 v2.2.6
+	gopkg.in/yaml.v2 v2.2.5
 )
 
 replace github.com/percona/exporter_shared => ./vendor/github.com/percona/exporter_shared
