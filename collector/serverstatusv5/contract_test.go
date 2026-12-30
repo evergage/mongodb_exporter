@@ -27,6 +27,7 @@ func loadCoverageInputs(t *testing.T) (*Contract, []CoverageLeaf) {
 		{"secondary", "server-status-secondary-5.0.34.json"},
 		// Both MongoDB 6 roles returned the same three workload subtrees.
 		{"both", "workload-6.0.29.json"},
+		{"both", "wired-tiger-6.0.29.json"},
 	} {
 		data, err := ioutil.ReadFile(filepath.Join("testdata", "source", fixture.name))
 		if err != nil {

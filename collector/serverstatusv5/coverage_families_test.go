@@ -263,9 +263,9 @@ func TestBoundedWorkloadCoverage(t *testing.T) {
 	}
 }
 
-func loadWorkload6(t *testing.T) bson.Raw {
+func loadMongo6Fixture(t *testing.T, section string) bson.Raw {
 	t.Helper()
-	data, err := ioutil.ReadFile("testdata/source/workload-6.0.29.json")
+	data, err := ioutil.ReadFile("testdata/source/" + section + "-6.0.29.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func loadWorkload6(t *testing.T) bson.Raw {
 }
 
 func TestMongoDB6WorkloadCoverage(t *testing.T) {
-	raw := loadWorkload6(t)
+	raw := loadMongo6Fixture(t, "workload")
 	families := gatherScopedModule(t, matchAllDetailed(t), raw)
 	if families[selectionUnknownFamily] != nil || families[selectionDecodeFamily] != nil {
 		t.Fatalf("unknown keys: %v, decode errors: %v", families[selectionUnknownFamily], families[selectionDecodeFamily])
@@ -298,6 +298,19 @@ func TestMongoDB6WorkloadCoverage(t *testing.T) {
 	assertFixtureMetricValue(t, families, raw, "mongodb_server_status_command_features_total", map[string]string{"command": "clusterUpdate", "feature": "pipeline"}, 1, "metrics", "commands", "clusterUpdate", "pipeline")
 	assertFixtureMetricValue(t, families, raw, "mongodb_server_status_aggregation_stage_total", map[string]string{"stage": "$densify"}, 1, "metrics", "aggStageCounters", "$densify")
 	assertFixtureMetricValue(t, families, raw, "mongodb_server_status_operator_total", map[string]string{"category": "windowAccumulators", "operator": "$locf"}, 1, "metrics", "operatorCounters", "windowAccumulators", "$locf")
+}
+
+func TestMongoDB6WiredTigerCoverage(t *testing.T) {
+	raw := loadMongo6Fixture(t, "wired-tiger")
+	families := gatherScopedModule(t, matchAllDetailed(t), raw)
+	const prefix = "mongodb_server_status_wired_tiger_"
+	if len(families) != 14 {
+		t.Fatalf("got %d families, want 14 MongoDB 6 WiredTiger additions", len(families))
+	}
+	assertFixtureMetricValue(t, families, raw, prefix+"block_cache_hits_total", nil, 1, "wiredTiger", "block-cache", "number of hits")
+	assertFixtureMetricValue(t, families, raw, prefix+"block_cache_misses_total", nil, 1, "wiredTiger", "block-cache", "number of misses")
+	assertFixtureMetricValue(t, families, raw, prefix+"log_force_log_remove_time_sleeping_milliseconds_total", nil, 0.001, "wiredTiger", "log", "force log remove time sleeping (usecs)")
+	assertFixtureMetricValue(t, families, raw, prefix+"transaction_checkpoint_snapshot_acquired", nil, 1, "wiredTiger", "transaction", "checkpoint has acquired a snapshot for its transaction")
 }
 
 func TestNetworkSecurityAndStorageCoverage(t *testing.T) {

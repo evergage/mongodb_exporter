@@ -18,8 +18,8 @@ import (
 
 func TestFixtureLeafInventoryPreservesLiteralKeysAndTypes(t *testing.T) {
 	contract, paths := loadCoverageInputs(t)
-	if len(paths) != 2026 || len(contract.Entries) != 2026 {
-		t.Fatalf("paths=%d entries=%d, want 2026 each", len(paths), len(contract.Entries))
+	if len(paths) != 2040 || len(contract.Entries) != 2040 {
+		t.Fatalf("paths=%d entries=%d, want 2040 each", len(paths), len(contract.Entries))
 	}
 	seen := map[string]bool{}
 	for _, leaf := range paths {

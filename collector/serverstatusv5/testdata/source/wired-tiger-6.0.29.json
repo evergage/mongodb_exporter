@@ -1,0 +1,34 @@
+{
+  "wiredTiger": {
+    "autocommit": {
+      "retries for readonly operations": 2,
+      "retries for update operations": 3
+    },
+    "block-cache": {
+      "number of hits": 4,
+      "number of misses": 5
+    },
+    "cache": {
+      "eviction server skips tree that we do not want to evict": 6,
+      "eviction walks random search fails to locate a page, results in a null position": 7,
+      "locate a random in-mem ref by examining all entries on the root page": 8
+    },
+    "cursor": {
+      "bulk cursor count": 9
+    },
+    "log": {
+      "force log remove time sleeping (usecs)": 1250
+    },
+    "session": {
+      "flush_tier tables skipped due to no checkpoint": 11,
+      "flush_tier tables switched": 12
+    },
+    "thread-yield": {
+      "application thread snapshot refreshed for eviction": 13
+    },
+    "transaction": {
+      "a reader raced with a prepared transaction commit and skipped an update or updates": 14,
+      "checkpoint has acquired a snapshot for its transaction": 1
+    }
+  }
+}

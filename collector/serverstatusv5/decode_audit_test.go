@@ -28,16 +28,23 @@ func auditDefinitionDecode(raws []bson.Raw, definitions []metricDefinition) erro
 	return nil
 }
 
+func decodeFixtures(t *testing.T) []bson.Raw {
+	t.Helper()
+	return []bson.Raw{
+		loadFixtureRaw(t, "primary"), loadFixtureRaw(t, "secondary"),
+		loadMongo6Fixture(t, "workload"), loadMongo6Fixture(t, "wired-tiger"),
+	}
+}
+
 func TestEveryExportedContractPathDecodesFromFixture(t *testing.T) {
-	raws := []bson.Raw{loadFixtureRaw(t, "primary"), loadFixtureRaw(t, "secondary"), loadWorkload6(t)}
-	if err := auditDefinitionDecode(raws, metricDefinitions); err != nil {
+	if err := auditDefinitionDecode(decodeFixtures(t), metricDefinitions); err != nil {
 		t.Fatal(err)
 	}
 }
 func TestDecodeAuditRejectsFixtureShapeChange(t *testing.T) {
 	definitions := append([]metricDefinition(nil), metricDefinitions...)
 	definitions[0].PathSegments = []string{"shape", "changed"}
-	if err := auditDefinitionDecode([]bson.Raw{loadFixtureRaw(t, "primary"), loadFixtureRaw(t, "secondary"), loadWorkload6(t)}, definitions); err == nil {
+	if err := auditDefinitionDecode(decodeFixtures(t), definitions); err == nil {
 		t.Fatal("shape change was accepted")
 	}
 }
