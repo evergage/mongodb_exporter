@@ -262,6 +262,44 @@ func TestBoundedWorkloadCoverage(t *testing.T) {
 		assertFixtureMetricValue(t, primary, raw, check.family, check.labels, 1, check.path...)
 	}
 }
+
+func loadWorkload6(t *testing.T) bson.Raw {
+	t.Helper()
+	data, err := ioutil.ReadFile("testdata/source/workload-6.0.29.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw bson.Raw
+	if err := bson.UnmarshalExtJSON(data, false, &raw); err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestMongoDB6WorkloadCoverage(t *testing.T) {
+	raw := loadWorkload6(t)
+	families := gatherScopedModule(t, matchAllDetailed(t), raw)
+	if families[selectionUnknownFamily] != nil || families[selectionDecodeFamily] != nil {
+		t.Fatalf("unknown keys: %v, decode errors: %v", families[selectionUnknownFamily], families[selectionDecodeFamily])
+	}
+	for name, want := range map[string]int{
+		"commands_total":          484,
+		"command_features_total":  6,
+		"command_validator_total": 6,
+		"unknown_commands_total":  1,
+		"aggregation_stage_total": 76,
+		"operator_total":          237,
+	} {
+		if got := len(families["mongodb_server_status_"+name].GetMetric()); got != want {
+			t.Errorf("%s: got %d samples, want %d", name, got, want)
+		}
+	}
+	assertFixtureMetricValue(t, families, raw, selectionCommandsFamily, map[string]string{"command": "clusterFind", "outcome": "failed"}, 1, "metrics", "commands", "clusterFind", "failed")
+	assertFixtureMetricValue(t, families, raw, "mongodb_server_status_command_features_total", map[string]string{"command": "clusterUpdate", "feature": "pipeline"}, 1, "metrics", "commands", "clusterUpdate", "pipeline")
+	assertFixtureMetricValue(t, families, raw, "mongodb_server_status_aggregation_stage_total", map[string]string{"stage": "$densify"}, 1, "metrics", "aggStageCounters", "$densify")
+	assertFixtureMetricValue(t, families, raw, "mongodb_server_status_operator_total", map[string]string{"category": "windowAccumulators", "operator": "$locf"}, 1, "metrics", "operatorCounters", "windowAccumulators", "$locf")
+}
+
 func TestNetworkSecurityAndStorageCoverage(t *testing.T) {
 	raw := loadFixtureRaw(t, "primary")
 	primary := gatherFixtureRaw(t, raw)

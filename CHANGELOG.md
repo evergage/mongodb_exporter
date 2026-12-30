@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved modern WiredTiger metrics to `/metrics/detail` under `mongo_detail_wired_tiger_`. The same selectors now cover all modern metrics. Legacy WiredTiger metrics remain on `/metrics`.
 - Each path performs an independent request-time `serverStatus` command; there is no response cache or background polling. Suppressing the modern module keeps legacy `/metrics` output and makes detail unavailable before it queries MongoDB.
 - Added bounded first-seen path warnings for unrecognized command, aggregation stage, and operator fields. The existing family counters still count each observation.
+- Added 122 workload counters observed on MongoDB 6.0.29 to the existing command, command feature, aggregation stage and operator families. MongoDB 5 metrics keep their names and labels.
 
 ### Operations
 - The existing `job=mongodb` target remains on port `9216` at its `60s` interval. The optional vmagent target scrapes `/metrics/detail` independently.

@@ -50,8 +50,8 @@ func TestExpandedCommandContract(t *testing.T) {
 			}
 		}
 	}
-	if len(commandNames) != 218 || familyCounts["mongodb_server_status_commands_total"] != 436 {
-		t.Fatalf("command names=%d command outcomes=%d, want 218 and 436", len(commandNames), familyCounts["mongodb_server_status_commands_total"])
+	if len(commandNames) != 251 || familyCounts["mongodb_server_status_commands_total"] != 502 {
+		t.Fatalf("command names=%d command outcomes=%d, want 251 and 502", len(commandNames), familyCounts["mongodb_server_status_commands_total"])
 	}
 	if len(validatorKinds) != 6 || familyCounts["mongodb_server_status_command_validator_total"] != 6 {
 		t.Fatalf("validator kinds=%d samples=%d, want 6", len(validatorKinds), familyCounts["mongodb_server_status_command_validator_total"])
@@ -59,8 +59,8 @@ func TestExpandedCommandContract(t *testing.T) {
 	if unknownCommands != 1 {
 		t.Fatalf("unknown command sentinel mappings=%d, want 1", unknownCommands)
 	}
-	if contract.SeriesCeilings.PerFamily != 436 {
-		t.Fatalf("per-family ceiling=%d, want 436", contract.SeriesCeilings.PerFamily)
+	if contract.SeriesCeilings.PerFamily != 502 {
+		t.Fatalf("per-family ceiling=%d, want 502", contract.SeriesCeilings.PerFamily)
 	}
 }
 

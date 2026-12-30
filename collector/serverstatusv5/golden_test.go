@@ -35,12 +35,13 @@ func TestFixtureGoldenSamplesAndSeriesCeilings(t *testing.T) {
 	contract := loadPolicyContract(t)
 	for _, test := range []struct {
 		role    string
+		want    int
 		ceiling int
-	}{{"primary", contract.SeriesCeilings.Primary}, {"secondary", contract.SeriesCeilings.Secondary}} {
+	}{{"primary", 1670, contract.SeriesCeilings.Primary}, {"secondary", 1603, contract.SeriesCeilings.Secondary}} {
 		t.Run(test.role, func(t *testing.T) {
 			actual, series := renderFixtureMetrics(t, test.role)
-			if series != test.ceiling {
-				t.Fatalf("series=%d, exact ceiling=%d", series, test.ceiling)
+			if series != test.want || series > test.ceiling {
+				t.Fatalf("series=%d, MongoDB 5 fixture=%d, cross-version ceiling=%d", series, test.want, test.ceiling)
 			}
 			path := filepath.Join("testdata", "golden", test.role+".prom")
 			expected, err := ioutil.ReadFile(path)

@@ -22,7 +22,12 @@ func loadCoverageInputs(t *testing.T) (*Contract, []CoverageLeaf) {
 		t.Fatal(err)
 	}
 	leaves := map[string]CoverageLeaf{}
-	for _, fixture := range []struct{ role, name string }{{"primary", "server-status-primary-5.0.34.json"}, {"secondary", "server-status-secondary-5.0.34.json"}} {
+	for _, fixture := range []struct{ role, name string }{
+		{"primary", "server-status-primary-5.0.34.json"},
+		{"secondary", "server-status-secondary-5.0.34.json"},
+		// Both MongoDB 6 roles returned the same three workload subtrees.
+		{"both", "workload-6.0.29.json"},
+	} {
 		data, err := ioutil.ReadFile(filepath.Join("testdata", "source", fixture.name))
 		if err != nil {
 			t.Fatal(err)
@@ -41,7 +46,11 @@ func loadCoverageInputs(t *testing.T) (*Contract, []CoverageLeaf) {
 			if !sameStrings(current.PathSegments, leaf.Segments) {
 				t.Fatalf("fixture path %s has inconsistent segments", leaf.Path)
 			}
-			current.Roles = append(current.Roles, fixture.role)
+			if fixture.role == "both" {
+				current.Roles = []string{"primary", "secondary"}
+			} else {
+				current.Roles = append(current.Roles, fixture.role)
+			}
 			leaves[leaf.Path] = current
 		}
 	}
