@@ -272,14 +272,14 @@ func TestDetailedHandlerEmitsOnlyDetailedModernMetrics(t *testing.T) {
 		func() *mongo.Client { return new(mongo.Client) },
 		func(*mongo.Client) (bson.Raw, error) { return raw, nil },
 		false,
-		detailedRules(t, "mongo_detail_asserts_tripwire_total", `mongo_detail_commands_total{command="find"}`),
+		detailedRules(t, "mongo_detail_asserts_tripwire_total", `mongo_detail_commands_total{command="find"}`, "mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total"),
 	)
 	response := serveDetailedRequest(handler)
 	if response.Code != http.StatusOK {
 		t.Fatalf("detail status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
 	}
 	families := detailedResponseFamilies(t, response)
-	if len(families) != 3 {
+	if len(families) != 4 {
 		t.Fatalf("detail emitted unexpected families: %v", families)
 	}
 	assertDetailedCounterFamily(t, families, "mongo_detail_asserts_tripwire_total",
@@ -291,6 +291,9 @@ func TestDetailedHandlerEmitsOnlyDetailedModernMetrics(t *testing.T) {
 			{labels: map[string]string{"command": "find", "outcome": "total"}, value: 13},
 			{labels: map[string]string{"command": "find", "outcome": "failed"}, value: 2},
 		})
+	assertDetailedCounterFamily(t, families, "mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total",
+		"MongoDB serverStatus wiredTiger.cache['bytes allocated for updates'].",
+		[]detailedExpectedSample{{labels: map[string]string{}, value: 37}})
 	assertDetailedCounterFamily(t, families, "mongo_detail_unknown_keys_total",
 		"Total ignored unknown keys in bounded modern server-status families.",
 		[]detailedExpectedSample{{labels: map[string]string{"family": "commands"}, value: 1}})
@@ -322,12 +325,14 @@ func TestDetailedHandlerAccumulatesDiagnosticsAcrossRequestLocalRawResponses(t *
 			{Key: "process", Value: "mongod"},
 			{Key: "asserts", Value: bson.D{{Key: "tripwire", Value: int64(101)}}},
 			{Key: "catalogStats", Value: bson.D{{Key: "capped", Value: "not numeric"}}},
+			{Key: "wiredTiger", Value: bson.D{{Key: "cache", Value: bson.D{{Key: "bytes allocated for updates", Value: "not numeric"}}}}},
 			{Key: "metrics", Value: bson.D{{Key: "commands", Value: bson.D{{Key: "unreviewed", Value: bson.D{{Key: "total", Value: int64(1)}}}}}}},
 		}),
 		mustMarshalDetailedRaw(t, bson.D{
 			{Key: "process", Value: "mongod"},
 			{Key: "asserts", Value: bson.D{{Key: "tripwire", Value: int64(202)}}},
 			{Key: "catalogStats", Value: bson.D{{Key: "capped", Value: "still not numeric"}}},
+			{Key: "wiredTiger", Value: bson.D{{Key: "cache", Value: bson.D{{Key: "bytes allocated for updates", Value: "still not numeric"}}}}},
 			{Key: "metrics", Value: bson.D{{Key: "commands", Value: bson.D{{Key: "unreviewed", Value: bson.D{{Key: "total", Value: int64(2)}}}}}}},
 		}),
 	}
@@ -351,16 +356,18 @@ func TestDetailedHandlerAccumulatesDiagnosticsAcrossRequestLocalRawResponses(t *
 	firstBody := first.Body.String()
 	secondBody := second.Body.String()
 	for metric, want := range map[string]string{
-		`mongo_detail_decode_errors_total{family="mongodb_server_status_catalog_stats_capped"}`: "1",
-		`mongo_detail_unknown_keys_total{family="commands"}`:                                    "1",
+		`mongo_detail_decode_errors_total{family="mongodb_server_status_catalog_stats_capped"}`:                                "1",
+		`mongo_detail_decode_errors_total{family="mongodb_server_status_wired_tiger_cache_bytes_allocated_for_updates_total"}`: "1",
+		`mongo_detail_unknown_keys_total{family="commands"}`:                                                                   "1",
 	} {
 		if !strings.Contains(firstBody, metric+" "+want) {
 			t.Fatalf("first detail body lacks %s %s: %s", metric, want, firstBody)
 		}
 	}
 	for metric, want := range map[string]string{
-		`mongo_detail_decode_errors_total{family="mongodb_server_status_catalog_stats_capped"}`: "2",
-		`mongo_detail_unknown_keys_total{family="commands"}`:                                    "2",
+		`mongo_detail_decode_errors_total{family="mongodb_server_status_catalog_stats_capped"}`:                                "2",
+		`mongo_detail_decode_errors_total{family="mongodb_server_status_wired_tiger_cache_bytes_allocated_for_updates_total"}`: "2",
+		`mongo_detail_unknown_keys_total{family="commands"}`:                                                                   "2",
 	} {
 		if !strings.Contains(secondBody, metric+" "+want) {
 			t.Fatalf("second detail body lacks %s %s: %s", metric, want, secondBody)

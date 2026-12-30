@@ -49,7 +49,7 @@ var (
 	collectIndexUsageF             = kingpin.Flag("collect.indexusage", "Enable collection of per index usage stats").Bool()
 	mongodbCollectConnPoolStatsF   = kingpin.Flag("collect.connpoolstats", "Collect MongoDB connpoolstats").Bool()
 	suppressCollectShardingStatusF = kingpin.Flag("suppress.collectshardingstatus", "Suppress the collection of Sharding Status").Default("false").Bool()
-	suppressSSV5F                  = kingpin.Flag("suppress.collectserverstatusv5", "Suppress the modern MongoDB 5 server-status metric module").Default("false").Bool()
+	suppressSSV5F                  = kingpin.Flag("suppress.collectserverstatusv5", "Suppress detailed server-status metrics.").Default("false").Bool()
 	detailConfigF                  = kingpin.Flag("collector.detail-config", "Detailed metric selection YAML file.").PlaceHolder("PATH").String()
 
 	uriF = kingpin.Flag("mongodb.uri", "MongoDB URI, format").

@@ -17,7 +17,6 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 
 	"github.com/percona/mongodb_exporter/collector/mongod"
-	"github.com/percona/mongodb_exporter/collector/serverstatusv5"
 	"github.com/percona/mongodb_exporter/collector/serverstatusv5/fixturetool"
 	"github.com/percona/mongodb_exporter/internal/detailmetrics"
 )
@@ -107,62 +106,26 @@ func readDetailFixtureRaw(t *testing.T, role string) bson.Raw {
 	return raw
 }
 
-// The reviewed contract supplies the original root-based scopes; the golden
-// supplies the preselection samples and metadata independently of the handler.
-func detailFixtureBaselines(t *testing.T, role string) (detailFixtureSet, detailFixtureSet) {
+// The complete modern golden supplies the samples and metadata independently of the handler.
+func detailFixtureBaseline(t *testing.T, role string) detailFixtureSet {
 	t.Helper()
-	contractData, err := os.ReadFile(filepath.Join("serverstatusv5", "contract.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	contract, err := serverstatusv5.ParseContract(contractData)
-	if err != nil {
-		t.Fatal(err)
-	}
-	scopes := make(map[string]bool)
-	for _, entry := range contract.Entries {
-		if len(entry.PathSegments) == 0 {
-			t.Fatalf("contract entry %q has no source root", entry.Path)
-		}
-		fast := entry.PathSegments[0] == "wiredTiger"
-		record := func(metric serverstatusv5.MetricContract) {
-			if previous, exists := scopes[metric.Family]; exists && previous != fast {
-				t.Fatalf("contract family %q crosses scrape scopes", metric.Family)
-			}
-			scopes[metric.Family] = fast
-		}
-		if entry.Metric != nil {
-			record(*entry.Metric)
-		}
-		for _, metric := range entry.AdditionalMetrics {
-			record(metric)
-		}
-	}
 	golden, err := os.ReadFile(filepath.Join("serverstatusv5", "testdata", "golden", role+".prom"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	detail, fast := make(detailFixtureSet), make(detailFixtureSet)
+	detail := make(detailFixtureSet)
 	for _, sample := range parseDetailFixtureSamples(t, string(golden)) {
-		inFast, exists := scopes[sample.name]
-		if !exists {
-			t.Fatalf("golden family %q has no reviewed scope", sample.name)
-		}
-		if inFast {
-			addDetailFixtureSample(t, fast, sample)
-			continue
-		}
 		const oldPrefix = "mongodb_server_status_"
 		if !strings.HasPrefix(sample.name, oldPrefix) {
-			t.Fatalf("golden detail family %q has an unexpected prefix", sample.name)
+			t.Fatalf("golden family %q has an unexpected prefix", sample.name)
 		}
 		sample.name = "mongo_detail_" + strings.TrimPrefix(sample.name, oldPrefix)
 		addDetailFixtureSample(t, detail, sample)
 	}
-	if len(detail) == 0 || len(fast) == 0 {
-		t.Fatalf("empty golden scope: detail=%d fast=%d", len(detail), len(fast))
+	if len(detail) == 0 {
+		t.Fatal("empty golden fixture")
 	}
-	return detail, fast
+	return detail
 }
 
 func selectDetailFixtureSamples(t *testing.T, source detailFixtureSet, predicate func(detailFixtureSample) bool) detailFixtureSet {
@@ -211,6 +174,18 @@ func TestDetailFixtureHTTPSelectionAgainstGolden(t *testing.T) {
 		{"exact_family", []string{"mongo_detail_connections_exhaust_hello"}, nil, func(s detailFixtureSample) bool {
 			return s.name == "mongo_detail_connections_exhaust_hello"
 		}, true},
+		{"wired_tiger_exact", []string{"mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total"}, nil, func(s detailFixtureSample) bool {
+			return s.name == "mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total"
+		}, true},
+		{"wired_tiger_prefix", []string{"mongo_detail_wired_tiger_cache*"}, nil, func(s detailFixtureSample) bool {
+			return strings.HasPrefix(s.name, "mongo_detail_wired_tiger_cache")
+		}, true},
+		{"wired_tiger_label", []string{`mongo_detail_wired_tiger_cache_eviction_walk_target_pages_bucket_total{lower_bound_pages="10"}`}, nil, func(s detailFixtureSample) bool {
+			return s.name == "mongo_detail_wired_tiger_cache_eviction_walk_target_pages_bucket_total" && s.labels["lower_bound_pages"] == "10"
+		}, true},
+		{"wired_tiger_excludes", []string{"mongo_detail_wired_tiger_cache*"}, []string{"mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total", `mongo_detail_wired_tiger_cache_eviction_walk_target_pages_bucket_total{lower_bound_pages="0"}`}, func(s detailFixtureSample) bool {
+			return strings.HasPrefix(s.name, "mongo_detail_wired_tiger_cache") && s.name != "mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total" && !(s.name == "mongo_detail_wired_tiger_cache_eviction_walk_target_pages_bucket_total" && s.labels["lower_bound_pages"] == "0")
+		}, true},
 		{"exact_not_prefix", []string{"mongo_detail_connections_exhaust"}, nil, func(s detailFixtureSample) bool {
 			return s.name == "mongo_detail_connections_exhaust"
 		}, false},
@@ -246,7 +221,7 @@ func TestDetailFixtureHTTPSelectionAgainstGolden(t *testing.T) {
 	for _, role := range []string{"primary", "secondary"} {
 		t.Run(role, func(t *testing.T) {
 			raw := readDetailFixtureRaw(t, role)
-			detail, fast := detailFixtureBaselines(t, role)
+			detail := detailFixtureBaseline(t, role)
 			for _, test := range cases {
 				t.Run(test.name, func(t *testing.T) {
 					rules, err := detailmetrics.Compile(test.include, test.exclude)
@@ -271,26 +246,16 @@ func TestDetailFixtureHTTPSelectionAgainstGolden(t *testing.T) {
 				})
 			}
 
-			status := &mongod.ServerStatus{Raw: raw}
+			status := &mongod.ServerStatus{}
 			if err := bson.Unmarshal(raw, status); err != nil {
 				t.Fatal(err)
 			}
 			fastSamples := collectFastServerStatusMetrics(t, NewMongodbCollector(&MongodbCollectorOpts{}), status)
-			actualFast := make(detailFixtureSet)
-			for name, metrics := range fastSamples {
-				if strings.HasPrefix(name, "mongo_detail_") {
-					t.Fatalf("fast collector emitted reserved detail family %q", name)
-				}
-				if !strings.HasPrefix(name, "mongodb_server_status_") {
-					continue
-				}
-				for _, metric := range metrics {
-					addDetailFixtureSample(t, actualFast, detailFixtureSample{
-						name: metric.Name, labels: metric.Labels, help: metric.Help, kind: metric.Type, value: metric.Value,
-					})
+			for name := range fastSamples {
+				if strings.HasPrefix(name, "mongo_detail_") || strings.HasPrefix(name, "mongodb_server_status_") {
+					t.Errorf("fast collector emitted modern family %q", name)
 				}
 			}
-			assertDetailFixtureSamples(t, fast, actualFast)
 		})
 	}
 }
@@ -328,7 +293,7 @@ func TestDetailFixtureHandlerReevaluatesReviewedSeries(t *testing.T) {
 		calls++
 		return raw, nil
 	}, false, rules)
-	golden, _ := detailFixtureBaselines(t, "primary")
+	golden := detailFixtureBaseline(t, "primary")
 	for i := range raws {
 		response := serveDetailedRequest(handler)
 		if response.Code != http.StatusOK {

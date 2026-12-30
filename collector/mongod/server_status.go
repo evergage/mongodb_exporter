@@ -28,7 +28,6 @@ import (
 // ServerStatus keeps the data returned by the serverStatus() method.
 type ServerStatus struct {
 	commoncollector.ServerStatus `bson:",inline"`
-	Raw                          bson.Raw `bson:"-"`
 
 	Dur *DurStats `bson:"dur"`
 
@@ -162,7 +161,7 @@ func GetServerStatus(client *mongo.Client) *ServerStatus {
 		log.Errorf("Failed to get server status: %s", err)
 		return nil
 	}
-	result := &ServerStatus{Raw: raw}
+	result := &ServerStatus{}
 	if err := bson.Unmarshal(raw, result); err != nil {
 		log.Errorf("Failed to decode server status: %s", err)
 		return nil

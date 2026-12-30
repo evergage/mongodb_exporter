@@ -69,85 +69,28 @@ func scopedMetricIdentities(t *testing.T, families map[string]*dto.MetricFamily)
 	return identities
 }
 
-func mergeScopedSets(sets ...map[string]struct{}) map[string]struct{} {
-	merged := map[string]struct{}{}
-	for _, set := range sets {
-		for item := range set {
-			merged[item] = struct{}{}
-		}
-	}
-	return merged
-}
-
-func assertScopedSetsDisjoint(t *testing.T, left, right map[string]struct{}, kind string) {
-	t.Helper()
-	for item := range left {
-		if _, exists := right[item]; exists {
-			t.Fatalf("%s crosses scopes: %s", kind, item)
-		}
-	}
-}
-
-func TestScopedDescriptorsAndFixtureIdentitiesAreDisjoint(t *testing.T) {
-	wiredTigerDescriptors := scopedDescriptorFamilies(NewWiredTiger())
-	detailedDescriptors := scopedDescriptorFamilies(matchAllDetailed(t))
-	assertScopedSetsDisjoint(t, wiredTigerDescriptors, detailedDescriptors, "descriptor family")
-	if got, want := mergeScopedSets(wiredTigerDescriptors, detailedDescriptors), scopedDescriptorFamilies(New()); !reflect.DeepEqual(got, want) {
-		t.Fatalf("scoped descriptor union has %d families, complete module has %d", len(got), len(want))
+func TestDetailedDescriptorsAndFixtureIdentitiesMatchComplete(t *testing.T) {
+	if got, want := scopedDescriptorFamilies(matchAllDetailed(t)), scopedDescriptorFamilies(New()); !reflect.DeepEqual(got, want) {
+		t.Fatalf("detail has %d descriptor families, complete module has %d", len(got), len(want))
 	}
 
 	for _, role := range []string{"primary", "secondary"} {
-		wiredTiger := scopedMetricIdentities(t, gatherScopedFixture(t, NewWiredTiger(), role))
 		detailed := scopedMetricIdentities(t, gatherScopedFixture(t, matchAllDetailed(t), role))
 		complete := scopedMetricIdentities(t, gatherScopedFixture(t, New(), role))
-		assertScopedSetsDisjoint(t, wiredTiger, detailed, role+" sample identity")
-		if got, want := mergeScopedSets(wiredTiger, detailed), complete; !reflect.DeepEqual(got, want) {
-			t.Fatalf("%s scoped union has %d identities, complete module has %d", role, len(got), len(want))
+		if !reflect.DeepEqual(detailed, complete) {
+			t.Fatalf("%s detail has %d identities, complete module has %d", role, len(detailed), len(complete))
 		}
 	}
 }
 
-func TestWiredTigerScopeEmitsAllFixtureMappings(t *testing.T) {
-	const expectedMappings = 495
-
-	for _, role := range []string{"primary", "secondary"} {
-		module := NewWiredTiger()
-		if got := len(module.definitions); got != expectedMappings {
-			t.Fatalf("%s has %d WiredTiger definitions, want %d", role, got, expectedMappings)
-		}
-		for _, definition := range module.definitions {
-			if len(definition.PathSegments) == 0 || definition.PathSegments[0] != "wiredTiger" {
-				t.Fatalf("%s includes non-WiredTiger definition %q", role, definition.SourcePath)
-			}
-		}
-
-		metrics := make(chan prometheus.Metric, len(metricDefinitions)+len(generatedDynamicFamilies)+1)
-		report := module.Collect(loadFixtureRaw(t, role), metrics)
-		close(metrics)
-		if len(report.Errors) != 0 {
-			t.Fatalf("%s WiredTiger decode errors: %+v", role, report.Errors)
-		}
-		if report.Emitted != expectedMappings {
-			t.Fatalf("%s emitted %d WiredTiger mappings, want %d", role, report.Emitted, expectedMappings)
-		}
-		emitted := 0
-		for range metrics {
-			emitted++
-		}
-		if emitted != expectedMappings {
-			t.Fatalf("%s exported %d WiredTiger samples, want %d", role, emitted, expectedMappings)
-		}
-	}
-}
-
-func numericDefinitionForScope(t *testing.T, scope moduleScope) metricDefinition {
+func numericDefinitionForRoot(t *testing.T, root string, match bool) metricDefinition {
 	t.Helper()
 	for _, definition := range metricDefinitions {
-		if definitionInScope(definition, scope) && definition.Transform == "" && definition.ValueLabel == "" {
+		if len(definition.PathSegments) > 0 && (definition.PathSegments[0] == root) == match && definition.Transform == "" && definition.ValueLabel == "" {
 			return definition
 		}
 	}
-	t.Fatalf("no numeric definition for scope %d", scope)
+	t.Fatalf("no numeric definition for root %q, match=%t", root, match)
 	return metricDefinition{}
 }
 
@@ -198,42 +141,34 @@ func requiredScopedMetric(t *testing.T, families map[string]*dto.MetricFamily, f
 	return metric
 }
 
-func TestScopedDiagnosticsFollowDefinitions(t *testing.T) {
-	wiredTiger := numericDefinitionForScope(t, moduleScopeWiredTiger)
-	detailed := numericDefinitionForScope(t, moduleScopeDetailed)
-	raw := rawWithInvalidDefinitions(t, wiredTiger, detailed)
+func TestDetailedDiagnosticsIncludeWiredTiger(t *testing.T) {
+	wiredTiger := numericDefinitionForRoot(t, "wiredTiger", true)
+	other := numericDefinitionForRoot(t, "wiredTiger", false)
+	raw := rawWithInvalidDefinitions(t, wiredTiger, other)
 
-	fastReport := collectScopedReport(NewWiredTiger(), raw)
-	if len(fastReport.Errors) != 1 || fastReport.Errors[0].Family != wiredTiger.Family {
-		t.Fatalf("fast decode errors=%+v, want only %s", fastReport.Errors, wiredTiger.Family)
+	for name, module := range map[string]*Module{"detail": matchAllDetailed(t), "complete": New()} {
+		report := collectScopedReport(module, raw)
+		if !reportIncludesFamily(report, wiredTiger.Family) || !reportIncludesFamily(report, other.Family) {
+			t.Fatalf("%s module lost decode diagnostics: %+v", name, report.Errors)
+		}
 	}
-	detailReport := collectScopedReport(matchAllDetailed(t), raw)
-	if len(detailReport.Errors) != 1 || detailReport.Errors[0].Family != detailed.Family {
-		t.Fatalf("detail decode errors=%+v, want only %s", detailReport.Errors, detailed.Family)
-	}
-	completeReport := collectScopedReport(New(), raw)
-	if !reportIncludesFamily(completeReport, wiredTiger.Family) || !reportIncludesFamily(completeReport, detailed.Family) {
-		t.Fatalf("complete module lost decode diagnostics: %+v", completeReport.Errors)
+
+	rules := selectionRules(t, []string{"*"}, []string{"mongo_detail_wired_tiger_*"})
+	report := collectScopedReport(NewDetailed(rules), raw)
+	if reportIncludesFamily(report, wiredTiger.Family) || !reportIncludesFamily(report, other.Family) {
+		t.Fatalf("excluded WiredTiger decode errors=%+v", report.Errors)
 	}
 
 	data, err := bson.Marshal(bson.M{"metrics": bson.M{"commands": bson.M{"unreviewed": bson.M{"total": 1}}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	unknownRaw := bson.Raw(data)
-	fastFamilies := gatherScopedModule(t, NewWiredTiger(), unknownRaw)
-	if _, exists := fastFamilies["mongodb_server_status_unknown_keys_total"]; exists {
-		t.Fatal("fast scope emitted unknown-key diagnostics")
-	}
-	detailFamilies := gatherScopedModule(t, matchAllDetailed(t), unknownRaw)
-	unknown := requiredScopedMetric(t, detailFamilies, "mongodb_server_status_unknown_keys_total", map[string]string{"family": "commands"})
-	if got := metricValueDTO(unknown); got != 1 {
-		t.Fatalf("detail unknown-key diagnostic=%v, want 1", got)
-	}
-	completeFamilies := gatherScopedModule(t, New(), unknownRaw)
-	unknown = requiredScopedMetric(t, completeFamilies, "mongodb_server_status_unknown_keys_total", map[string]string{"family": "commands"})
-	if got := metricValueDTO(unknown); got != 1 {
-		t.Fatalf("complete unknown-key diagnostic=%v, want 1", got)
+	for name, module := range map[string]*Module{"detail": matchAllDetailed(t), "complete": New()} {
+		families := gatherScopedModule(t, module, bson.Raw(data))
+		unknown := requiredScopedMetric(t, families, "mongodb_server_status_unknown_keys_total", map[string]string{"family": "commands"})
+		if got := metricValueDTO(unknown); got != 1 {
+			t.Fatalf("%s unknown-key diagnostic=%v, want 1", name, got)
+		}
 	}
 }
 
@@ -256,7 +191,7 @@ func TestScopedModulesDoNotLeakRoleTransitions(t *testing.T) {
 	}
 	for _, sequence := range [][]string{{"primary", "secondary"}, {"secondary", "primary"}} {
 		t.Run("wired-tiger-"+sequence[0]+"-to-"+sequence[1], func(t *testing.T) {
-			collector := &rawModuleCollector{module: NewWiredTiger(), raw: rawForRole(sequence[0])}
+			collector := &rawModuleCollector{module: matchAllDetailed(t), raw: rawForRole(sequence[0])}
 			registry := prometheus.NewPedanticRegistry()
 			if err := registry.Register(collector); err != nil {
 				t.Fatal(err)

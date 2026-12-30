@@ -111,7 +111,7 @@ func loadFastCollectorFixture(t *testing.T) *mongod.ServerStatus {
 	if err := bson.UnmarshalExtJSON(data, true, &raw); err != nil {
 		t.Fatal(err)
 	}
-	status := &mongod.ServerStatus{Raw: raw}
+	status := &mongod.ServerStatus{}
 	if err := bson.Unmarshal(raw, status); err != nil {
 		t.Fatal(err)
 	}
@@ -129,16 +129,6 @@ func collectFastServerStatusMetrics(t *testing.T, collector *MongodbCollector, s
 		result[decoded.Name] = append(result[decoded.Name], decoded)
 	}
 	return result
-}
-
-func fastLegacyMetrics(metrics map[string][]*helpers.Metric) map[string][]*helpers.Metric {
-	legacy := make(map[string][]*helpers.Metric)
-	for family, samples := range metrics {
-		if !strings.HasPrefix(family, "mongodb_server_status_") {
-			legacy[family] = samples
-		}
-	}
-	return legacy
 }
 
 func canonicalFastMetrics(metrics map[string][]*helpers.Metric) map[string][]string {
@@ -172,28 +162,22 @@ func assertSameFastMetrics(t *testing.T, want, got map[string][]*helpers.Metric)
 	}
 }
 
-func TestFastCollectorUsesScopedWiredTigerModule(t *testing.T) {
+func TestFastCollectorKeepsLegacyWiredTigerMetrics(t *testing.T) {
 	status := loadFastCollectorFixture(t)
 	metrics := collectFastServerStatusMetrics(t, NewMongodbCollector(&MongodbCollectorOpts{}), status)
 
 	for _, family := range []string{
 		"mongodb_version_info",
 		"mongodb_mongod_wiredtiger_cache_bytes",
-		"mongodb_server_status_wired_tiger_cache_bytes_allocated_for_updates_total",
 	} {
 		if len(metrics[family]) == 0 {
 			t.Errorf("fast collector omitted %s", family)
 		}
 	}
 	for family := range metrics {
-		if strings.HasPrefix(family, "mongodb_server_status_") &&
-			!strings.HasPrefix(family, "mongodb_server_status_wired_tiger_") &&
-			family != "mongodb_server_status_decode_errors_total" {
-			t.Errorf("fast collector emitted non-WiredTiger modern family %s", family)
+		if strings.HasPrefix(family, "mongodb_server_status_") || strings.HasPrefix(family, "mongo_detail_") {
+			t.Errorf("fast collector emitted modern family %s", family)
 		}
-	}
-	if len(metrics["mongodb_server_status_commands_total"]) != 0 {
-		t.Error("fast collector emitted detailed command metrics")
 	}
 }
 
@@ -210,7 +194,16 @@ func TestSuppressServerStatusV5KeepsLegacyFastMetrics(t *testing.T) {
 			t.Errorf("suppression removed legacy fast family %s", family)
 		}
 	}
-	assertSameFastMetrics(t, fastLegacyMetrics(enabled), suppressed)
+	legacyMetrics := make(chan prometheus.Metric, 4096)
+	status.Export(legacyMetrics)
+	close(legacyMetrics)
+	legacy := make(map[string][]*helpers.Metric)
+	for metric := range legacyMetrics {
+		decoded := helpers.ReadMetric(metric)
+		legacy[decoded.Name] = append(legacy[decoded.Name], decoded)
+	}
+	assertSameFastMetrics(t, legacy, enabled)
+	assertSameFastMetrics(t, legacy, suppressed)
 	for family := range suppressed {
 		if strings.HasPrefix(family, "mongodb_server_status_") {
 			t.Errorf("suppression retained modern family %s", family)

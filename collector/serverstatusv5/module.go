@@ -60,59 +60,41 @@ type Module struct {
 	descriptors  map[string]familyDescriptor
 	decodeErrors *prometheus.CounterVec
 	unknownKeys  *prometheus.CounterVec
+	unknownLog   unknownPathLog
 	rules        detailmetrics.Rules
 }
 
-type moduleScope uint8
-
-const (
-	moduleScopeAll moduleScope = iota
-	moduleScopeWiredTiger
-	moduleScopeDetailed
-)
-
 // New returns the complete modern server-status module.
 func New() *Module {
-	return newModule(moduleScopeAll, detailmetrics.Rules{})
-}
-
-// NewWiredTiger returns the fast-scrape modern module.
-func NewWiredTiger() *Module {
-	return newModule(moduleScopeWiredTiger, detailmetrics.Rules{})
+	return newModule(metricDefinitions, detailmetrics.Rules{})
 }
 
 // NewDetailed returns the detailed-scrape modern module.
 func NewDetailed(rules detailmetrics.Rules) *Module {
-	return newModule(moduleScopeDetailed, rules)
+	var definitions []metricDefinition
+	for _, d := range metricDefinitions {
+		publicName, ok := detailmetrics.PublicName(d.Family)
+		if !ok {
+			continue
+		}
+		deferredLabel := d.ValueLabel
+		if d.Transform == "string_info" {
+			deferredLabel = "method"
+		}
+		if rules.MayMatch(publicName, d.FixedLabels, deferredLabel) {
+			definitions = append(definitions, d)
+		}
+	}
+	return newModule(definitions, rules)
 }
 
-func newModule(scope moduleScope, rules detailmetrics.Rules) *Module {
-	definitions := definitionsForScope(scope)
-	if scope == moduleScopeDetailed {
-		selected := definitions[:0]
-		for _, d := range definitions {
-			publicName, ok := detailmetrics.PublicName(d.Family)
-			if !ok {
-				continue
-			}
-			deferredLabel := d.ValueLabel
-			if d.Transform == "string_info" {
-				deferredLabel = "method"
-			}
-			if rules.MayMatch(publicName, d.FixedLabels, deferredLabel) {
-				selected = append(selected, d)
-			}
-		}
-		definitions = selected
-	}
+func newModule(definitions []metricDefinition, rules detailmetrics.Rules) *Module {
 	schemas := make(map[string]map[string]bool)
-	helps := make(map[string]string)
 	for _, d := range definitions {
 		labels := schemas[d.Family]
 		if labels == nil {
 			labels = make(map[string]bool)
 			schemas[d.Family] = labels
-			helps[d.Family] = d.Help
 		}
 		for name := range d.FixedLabels {
 			labels[name] = true
@@ -124,6 +106,18 @@ func newModule(scope moduleScope, rules detailmetrics.Rules) *Module {
 			labels["method"] = true
 		}
 	}
+	helps := make(map[string]string, len(schemas))
+	for _, d := range metricDefinitions {
+		if len(helps) == len(schemas) {
+			break
+		}
+		if _, selected := schemas[d.Family]; !selected {
+			continue
+		}
+		if _, exists := helps[d.Family]; !exists {
+			helps[d.Family] = d.Help
+		}
+	}
 	descriptors := make(map[string]familyDescriptor, len(schemas))
 	for family, labelSet := range schemas {
 		names := make([]string, 0, len(labelSet))
@@ -133,40 +127,13 @@ func newModule(scope moduleScope, rules detailmetrics.Rules) *Module {
 		sort.Strings(names)
 		descriptors[family] = familyDescriptor{prometheus.NewDesc(family, helps[family], names, nil), names}
 	}
-	module := &Module{
+	return &Module{
 		definitions:  definitions,
 		descriptors:  descriptors,
 		rules:        rules,
 		decodeErrors: prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "decode_errors_total", Help: "Total modern server-status metric-family decode failures."}, []string{"family"}),
+		unknownKeys:  prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "unknown_keys_total", Help: "Total ignored unknown keys in bounded modern server-status families."}, []string{"family"}),
 	}
-	if scope != moduleScopeWiredTiger {
-		module.unknownKeys = prometheus.NewCounterVec(prometheus.CounterOpts{Namespace: "mongodb", Subsystem: "server_status", Name: "unknown_keys_total", Help: "Total ignored unknown keys in bounded modern server-status families."}, []string{"family"})
-	}
-	return module
-}
-
-func definitionsForScope(scope moduleScope) []metricDefinition {
-	if scope == moduleScopeAll {
-		return metricDefinitions
-	}
-	count := 0
-	for _, d := range metricDefinitions {
-		if definitionInScope(d, scope) {
-			count++
-		}
-	}
-	definitions := make([]metricDefinition, 0, count)
-	for _, d := range metricDefinitions {
-		if definitionInScope(d, scope) {
-			definitions = append(definitions, d)
-		}
-	}
-	return definitions
-}
-
-func definitionInScope(d metricDefinition, scope moduleScope) bool {
-	wiredTiger := len(d.PathSegments) > 0 && d.PathSegments[0] == "wiredTiger"
-	return (scope == moduleScopeWiredTiger && wiredTiger) || (scope == moduleScopeDetailed && !wiredTiger)
 }
 func (m *Module) Describe(ch chan<- *prometheus.Desc) {
 	families := make([]string, 0, len(m.descriptors))
@@ -178,9 +145,7 @@ func (m *Module) Describe(ch chan<- *prometheus.Desc) {
 		ch <- m.descriptors[family].desc
 	}
 	m.decodeErrors.Describe(ch)
-	if m.unknownKeys != nil {
-		m.unknownKeys.Describe(ch)
-	}
+	m.unknownKeys.Describe(ch)
 }
 func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 	grouped := make(map[string][]sample)
@@ -247,13 +212,9 @@ func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 		report.Errors = append(report.Errors, failure)
 		m.decodeErrors.WithLabelValues(family).Inc()
 	}
-	if m.unknownKeys != nil {
-		m.recordUnknownKeys(raw)
-	}
+	m.recordUnknownKeys(raw)
 	m.decodeErrors.Collect(ch)
-	if m.unknownKeys != nil {
-		m.unknownKeys.Collect(ch)
-	}
+	m.unknownKeys.Collect(ch)
 	return report
 }
 func lookupDefinition(raw bson.Raw, d metricDefinition) bson.RawValue {
@@ -261,7 +222,14 @@ func lookupDefinition(raw bson.Raw, d metricDefinition) bson.RawValue {
 	if d.Transform == "timestamp_seconds" || d.Transform == "timestamp_increment" {
 		segments = segments[:len(segments)-1]
 	}
-	return raw.Lookup(segments...)
+	value := raw.Lookup(segments...)
+	// MongoDB 6 moved block-cache fields out of block-manager. Keep the
+	// reviewed metric identity and accept only matching leaf names.
+	if value.Type == 0 && len(segments) == 3 && segments[0] == "wiredTiger" &&
+		segments[1] == "block-manager" && strings.HasPrefix(segments[2], "block cache ") {
+		return raw.Lookup("wiredTiger", "block-cache", strings.TrimPrefix(segments[2], "block cache "))
+	}
+	return value
 }
 func metricValue(value bson.RawValue, d metricDefinition, labels map[string]string, snapshots map[string]snapshotValue) (float64, error) {
 	if d.Transform == "snapshot_seconds" || d.Transform == "snapshot_increment" {
@@ -353,9 +321,11 @@ func (m *Module) recordUnknownKeys(raw bson.Raw) {
 		walkDynamic(value.Document(), nil, func(path string) {
 			if !dynamicPathAllowed(family.Allowed, path) {
 				m.unknownKeys.WithLabelValues(family.Name).Inc()
+				m.unknownLog.record(family.Name, family.Root, path)
 			}
 		})
 	}
+	m.unknownLog.flush()
 }
 
 func dynamicPathAllowed(allowed map[string]struct{}, path string) bool {

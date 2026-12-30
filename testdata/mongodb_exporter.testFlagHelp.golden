@@ -27,8 +27,7 @@ Flags:
       --suppress.collectshardingstatus  
                                Suppress the collection of Sharding Status
       --suppress.collectserverstatusv5  
-                               Suppress the modern MongoDB 5 server-status
-                               metric module
+                               Suppress detailed server-status metrics.
       --collector.detail-config=PATH  
                                Detailed metric selection YAML file.
       --mongodb.uri=[mongodb://][user:pass@]host1[:port1][,host2[:port2],...][/database][?options]  

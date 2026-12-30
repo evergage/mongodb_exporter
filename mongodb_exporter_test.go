@@ -527,6 +527,7 @@ func TestDetailPublicName(t *testing.T) {
 		ok       bool
 	}{
 		{"mongodb_server_status_connections", "mongo_detail_connections", true},
+		{"mongodb_server_status_wired_tiger_cache_bytes_allocated_for_updates_total", "mongo_detail_wired_tiger_cache_bytes_allocated_for_updates_total", true},
 		{"mongodb_server_status_mongodb_server_status_connections", "mongo_detail_mongodb_server_status_connections", true},
 		{"mongodb_server_status_", "", false},
 		{"mongodb_server_status", "", false},
