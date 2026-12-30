@@ -46,7 +46,7 @@ func TestPresenceAwareBSONSemantics(t *testing.T) {
 			}
 		}
 	}
-	expected := map[string]float64{"int32": 7, "int64": 8, "double": 1.5, "date": 1660000000, "timestamp": 42, "boolean": 0, "zero": 0}
+	expected := map[string]float64{"int32": 7, "int64": 8, "double": 1.5, "date": 1660000000000, "timestamp": 42000, "boolean": 0, "zero": 0}
 	for field, want := range expected {
 		got, ok := values[field]
 		if !ok || got != want {

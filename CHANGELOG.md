@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added bounded first-seen path warnings for unrecognized command, aggregation stage, and operator fields. The existing family counters still count each observation.
 - Added 122 workload counters observed on MongoDB 6.0.29 to the existing command, command feature, aggregation stage and operator families. MongoDB 5 metrics keep their names and labels.
 
+### Changed
+- **Breaking for detail queries:** Timestamp and duration gauges now use `_milliseconds`, and cumulative durations use `_milliseconds_total`. Logical increments remain separate. WiredTiger pin ranges no longer expose packed timestamp differences. Legacy `/metrics` is unchanged.
+
 ### Operations
 - The existing `job=mongodb` target remains on port `9216` at its `60s` interval. The optional vmagent target scrapes `/metrics/detail` independently.
 

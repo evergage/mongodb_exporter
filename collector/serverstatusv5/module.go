@@ -160,10 +160,10 @@ func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 		if d.ValueLabel != "" || d.Transform == "string_info" {
 			labels = copyLabels(d.FixedLabels)
 		}
-		if snapshots == nil && (d.Transform == "snapshot_seconds" || d.Transform == "snapshot_increment") {
+		if snapshots == nil && (d.Transform == "snapshot_milliseconds" || d.Transform == "snapshot_increment") {
 			snapshots = snapshotValues(raw)
 		}
-		numeric, err := metricValue(value, d, labels, snapshots)
+		numeric, err := metricValue(raw, value, d, labels, snapshots)
 		if err != nil {
 			if _, ok := failures[d.Family]; !ok {
 				failures[d.Family] = FamilyError{d.Family, d.SourcePath, err}
@@ -219,7 +219,7 @@ func (m *Module) Collect(raw bson.Raw, ch chan<- prometheus.Metric) Report {
 }
 func lookupDefinition(raw bson.Raw, d metricDefinition) bson.RawValue {
 	segments := d.PathSegments
-	if d.Transform == "timestamp_seconds" || d.Transform == "timestamp_increment" {
+	if d.Transform == "timestamp_milliseconds" || d.Transform == "timestamp_increment" {
 		segments = segments[:len(segments)-1]
 	}
 	value := raw.Lookup(segments...)
@@ -231,13 +231,13 @@ func lookupDefinition(raw bson.Raw, d metricDefinition) bson.RawValue {
 	}
 	return value
 }
-func metricValue(value bson.RawValue, d metricDefinition, labels map[string]string, snapshots map[string]snapshotValue) (float64, error) {
-	if d.Transform == "snapshot_seconds" || d.Transform == "snapshot_increment" {
+func metricValue(raw bson.Raw, value bson.RawValue, d metricDefinition, labels map[string]string, snapshots map[string]snapshotValue) (float64, error) {
+	if d.Transform == "snapshot_milliseconds" || d.Transform == "snapshot_increment" {
 		v := snapshots[d.SourcePath]
 		if d.Transform == "snapshot_increment" {
 			return v.increment, nil
 		}
-		return v.seconds, nil
+		return v.seconds * 1000, nil
 	}
 	if d.Transform == "string_info" {
 		if value.Type != bsontype.String {
@@ -271,13 +271,38 @@ func metricValue(value bson.RawValue, d metricDefinition, labels map[string]stri
 			return 0, fmt.Errorf("got %s, want date", value.Type)
 		}
 		numeric = float64(value.DateTime())
-	case "timestamp_seconds", "timestamp_increment":
+	case "packed_range_milliseconds", "checkpoint_range_milliseconds", "packed_timestamp_milliseconds":
+		packed, ok := value.AsInt64OK()
+		if !ok {
+			return 0, fmt.Errorf("got %s, want packed timestamp", value.Type)
+		}
+		if d.Transform == "packed_timestamp_milliseconds" {
+			return float64(uint64(packed)>>32) * 1000, nil
+		}
+		if d.Transform == "checkpoint_range_milliseconds" {
+			// Without a checkpoint, WiredTiger subtracts zero from the durable timestamp.
+			running, ok := raw.Lookup("wiredTiger", "transaction", "transaction checkpoint currently running").AsInt64OK()
+			if !ok || running == 0 {
+				return 0, nil
+			}
+		}
+		// Logical increments are not fractions of a second. Round to undo
+		// a borrow when the newer timestamp has the lower increment.
+		if packed <= 0 {
+			return 0, nil
+		}
+		return float64((uint64(packed)+(1<<31))>>32) * 1000, nil
+	case "timestamp_milliseconds", "timestamp_increment":
 		if value.Type != bsontype.Timestamp {
 			return 0, fmt.Errorf("got %s, want timestamp", value.Type)
 		}
 		seconds, increment := value.Timestamp()
-		if d.Transform == "timestamp_seconds" {
-			numeric = float64(seconds)
+		if seconds == math.MaxUint32 && increment == math.MaxUint32 && d.PathSegments[len(d.PathSegments)-2] == "min pinned timestamp" {
+			// MongoDB uses Timestamp::max() when there is no minimum pin.
+			return 0, nil
+		}
+		if d.Transform == "timestamp_milliseconds" {
+			numeric = float64(seconds) * 1000
 		} else {
 			numeric = float64(increment)
 		}
@@ -294,10 +319,10 @@ func metricValue(value bson.RawValue, d metricDefinition, labels map[string]stri
 				numeric = 1
 			}
 		case bsontype.DateTime:
-			numeric = float64(value.DateTime()) / 1000
+			numeric = float64(value.DateTime())
 		case bsontype.Timestamp:
 			seconds, _ := value.Timestamp()
-			numeric = float64(seconds)
+			numeric = float64(seconds) * 1000
 		default:
 			return 0, fmt.Errorf("got %s, want numeric, boolean, date, or timestamp", value.Type)
 		}
@@ -379,7 +404,7 @@ func parseSnapshotParts(text string) (snapshotParts, error) {
 	if len(m) != 7 {
 		return snapshotParts{}, fmt.Errorf("invalid snapshot timestamp %q", text)
 	}
-	parsed, err := time.Parse("Jan 02 15:04:05", fmt.Sprintf("%s %s %s:%s:%s", m[1], m[2], m[3], m[4], m[5]))
+	parsed, err := time.Parse("Jan _2 15:04:05", fmt.Sprintf("%s %s %s:%s:%s", m[1], m[2], m[3], m[4], m[5]))
 	if err != nil {
 		return snapshotParts{}, err
 	}

@@ -173,8 +173,21 @@ func (c *Contract) ValidatePolicy() error {
 			if e.DecisionSource != "existing modern contract" && m.Type == "counter" && !strings.HasSuffix(m.Family, "_total") {
 				return fmt.Errorf("counter %s does not end in _total", m.Family)
 			}
-			if e.DecisionSource != "existing modern contract" && m.Conversion != 1 {
-				return fmt.Errorf("new mapping %s conversion=%v, want 1", e.Path, m.Conversion)
+			if m.Unit == "milliseconds" {
+				suffix := "_milliseconds"
+				if m.Type == "counter" {
+					suffix += "_total"
+				}
+				if !strings.HasSuffix(m.Family, suffix) {
+					return fmt.Errorf("%s must end in %s", m.Family, suffix)
+				}
+				switch m.Conversion {
+				case 1e-6, 1e-3, 1, 1000: // Nanoseconds, microseconds, milliseconds, seconds.
+				default:
+					return fmt.Errorf("%s invalid millisecond conversion %v", e.Path, m.Conversion)
+				}
+			} else if m.Conversion != 1 {
+				return fmt.Errorf("%s conversion=%v, want 1", e.Path, m.Conversion)
 			}
 			for name, value := range m.Labels {
 				if strings.HasPrefix(name, "lower_bound_") {

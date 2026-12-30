@@ -81,6 +81,16 @@ Command metrics use a fixed label schema shared by MongoDB 5 and 6. The inventor
 
 With `--suppress.collectserverstatusv5`, `/metrics` retains its established legacy behavior while the modern module is disabled. `/metrics/detail` returns an unsuccessful disabled response before querying MongoDB; it does not publish an empty or older modern value.
 
+#### Detail time units
+
+Timestamps and current, maximum or most recent durations are `_milliseconds` gauges. Absolute timestamps use the Unix epoch. Cumulative durations are `_milliseconds_total` counters. Histogram samples count operations, and their lower-bound labels state the unit. `/metrics` retains its legacy names and units.
+
+MongoDB logical timestamps have whole-second resolution. The separate `_increment` gauge describes event order within a second, not fractional time. WiredTiger subtracts packed logical timestamps to report pin ranges. The exporter rounds that difference to the nearest whole second before converting it to milliseconds. This is an estimate, not a millisecond-resolution clock.
+
+Use `mongo_detail_wired_tiger_transaction_transaction_range_of_timestamps_currently_pinned_milliseconds` directly in Grafana. A five-minute pin reads `300000`. The checkpoint range is zero when no checkpoint is running. The minimum pinned timestamp and its increment are zero when MongoDB reports its all-ones sentinel.
+
+Update selectors, dashboards and recording rules that reference the old time names. Remove manual scale factors, including division by `4294967296` for pinned ranges.
+
 #### Configuring detail selectors
 
 Detail is opt-in. Without a config file or with an empty `detail.include` list, `/metrics/detail` returns HTTP 503 without querying MongoDB; `/metrics` is unaffected. Pass a YAML file with `--collector.detail-config=detail.yml`. The exporter reads it once at startup and rejects invalid files or selectors before serving.

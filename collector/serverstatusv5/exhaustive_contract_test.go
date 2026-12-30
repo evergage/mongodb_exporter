@@ -59,16 +59,31 @@ func TestGeneratedNumericPolicyAndExceptions(t *testing.T) {
 		if strings.HasPrefix(entry.DecisionSource, "numeric-mapping-proposals.md") {
 			counts[entry.Metric.Type]++
 		}
-		if entry.Metric != nil && entry.DecisionSource != "existing modern contract" {
-			if entry.Metric.Conversion != 1 {
-				t.Errorf("%s conversion=%v", entry.Path, entry.Metric.Conversion)
-			}
-			if entry.Metric.Type == "counter" && !strings.HasSuffix(entry.Metric.Family, "_total") {
-				t.Errorf("counter %s lacks suffix", entry.Metric.Family)
+		if entry.Metric == nil {
+			continue
+		}
+		want := 1.0
+		if entry.Metric.Unit == "milliseconds" {
+			switch {
+			case strings.HasSuffix(entry.Path, "_ns"):
+				want = 1e-6
+			case strings.Contains(entry.Path, "Micros"), strings.Contains(entry.Path, "(usecs)"),
+				strings.HasSuffix(entry.Path, "_us"), entry.Path == "globalLock.totalTime",
+				entry.Path == "opLatencies.transactions.latency",
+				entry.Path == "wiredTiger.cache['forced eviction - pages selected unable to be evicted time']":
+				want = 1e-3
+			case strings.Contains(entry.Path, "in seconds"), strings.Contains(entry.Path, "(secs)"), entry.Path == "uptimeEstimate":
+				want = 1000
 			}
 		}
+		if entry.Metric.Conversion != want {
+			t.Errorf("%s conversion=%v, want %v", entry.Path, entry.Metric.Conversion, want)
+		}
+		if entry.DecisionSource != "existing modern contract" && entry.Metric.Type == "counter" && !strings.HasSuffix(entry.Metric.Family, "_total") {
+			t.Errorf("counter %s lacks suffix", entry.Metric.Family)
+		}
 	}
-	if counts["counter"] != 411 || counts["gauge"] != 248 {
+	if counts["counter"] != 413 || counts["gauge"] != 246 {
 		t.Fatalf("review-corrected generated types=%v", counts)
 	}
 	for _, entry := range contract.Entries {
@@ -226,6 +241,9 @@ func TestReviewedStringsAndDuplicateOwnership(t *testing.T) {
 	}
 }
 func TestAnchoredSnapshotTimestampSelection(t *testing.T) {
+	if parts, err := parseSnapshotParts("Jan  2 03:04:05:7"); err != nil || parts.day != 2 {
+		t.Fatalf("space-padded day: %+v, %v", parts, err)
+	}
 	parts, err := parseSnapshotParts("Dec 31 23:59:59:42")
 	if err != nil {
 		t.Fatal(err)
@@ -266,12 +284,12 @@ func TestAnchoredSnapshotTimestampSelection(t *testing.T) {
 func TestFixtureSnapshotAndStringMetrics(t *testing.T) {
 	primary := gatherFixture(t, "primary")
 	checks := map[string]float64{
-		"mongodb_server_status_repl_last_write_last_write_date_milliseconds":                             1577934245000,
-		"mongodb_server_status_repl_last_write_majority_write_date_milliseconds":                         1577934245000,
-		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_seconds":   1577934245,
-		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_increment": 7,
-		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_seconds":   1577933945,
-		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_increment": 7,
+		"mongodb_server_status_repl_last_write_last_write_date_milliseconds":                                1577934245000,
+		"mongodb_server_status_repl_last_write_majority_write_date_milliseconds":                            1577934245000,
+		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_milliseconds": 1577934245000,
+		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_increment":    7,
+		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_milliseconds": 1577933945000,
+		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_increment":    7,
 	}
 	for family, want := range checks {
 		if got := metricValueDTO(metricWithLabels(primary[family], nil)); got != want {
@@ -346,9 +364,9 @@ func TestSnapshotAnchoringFailureEmitsZeroSentinels(t *testing.T) {
 		"asserts": bson.M{"tripwire": 7},
 	})
 	for _, family := range []string{
-		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_seconds",
+		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_milliseconds",
 		"mongodb_server_status_wired_tiger_snapshot_window_latest_majority_snapshot_timestamp_increment",
-		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_seconds",
+		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_milliseconds",
 		"mongodb_server_status_wired_tiger_snapshot_window_oldest_majority_snapshot_timestamp_increment",
 	} {
 		if got := metricValueDTO(metricWithLabels(families[family], nil)); got != 0 {

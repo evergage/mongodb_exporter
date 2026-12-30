@@ -17,7 +17,7 @@ func auditDefinitionDecode(raws []bson.Raw, definitions []metricDefinition) erro
 				continue
 			}
 			found = true
-			if _, err := metricValue(value, definition, map[string]string{}, snapshotValues(raw)); err != nil {
+			if _, err := metricValue(raw, value, definition, map[string]string{}, snapshotValues(raw)); err != nil {
 				return fmt.Errorf("%s: %w", definition.SourcePath, err)
 			}
 		}

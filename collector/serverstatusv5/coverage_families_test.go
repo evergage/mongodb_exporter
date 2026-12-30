@@ -169,8 +169,8 @@ func TestFlowControlCoverageAndConversions(t *testing.T) {
 		{"mongodb_server_status_flow_control_enabled", 1, []string{"flowControl", "enabled"}},
 		{"mongodb_server_status_flow_control_is_lagged", 1, []string{"flowControl", "isLagged"}},
 		{"mongodb_server_status_flow_control_is_lagged_count_total", 1, []string{"flowControl", "isLaggedCount"}},
-		{"mongodb_server_status_flow_control_is_lagged_time_seconds", 1e-6, []string{"flowControl", "isLaggedTimeMicros"}},
-		{"mongodb_server_status_flow_control_time_acquiring_seconds", 1e-6, []string{"flowControl", "timeAcquiringMicros"}},
+		{"mongodb_server_status_flow_control_is_lagged_time_milliseconds_total", 1e-3, []string{"flowControl", "isLaggedTimeMicros"}},
+		{"mongodb_server_status_flow_control_time_acquiring_milliseconds_total", 1e-3, []string{"flowControl", "timeAcquiringMicros"}},
 		{"mongodb_server_status_flow_control_sustainer_rate", 1, []string{"flowControl", "sustainerRate"}},
 		{"mongodb_server_status_flow_control_target_rate_limit", 1, []string{"flowControl", "targetRateLimit"}},
 	}
@@ -214,11 +214,11 @@ func TestSessionTransactionReadConcernAndOplogCoverage(t *testing.T) {
 		path       []string
 	}{
 		{"mongodb_server_status_logical_session_record_cache_active_sessions_count", 1, []string{"logicalSessionRecordCache", "activeSessionsCount"}},
-		{"mongodb_server_status_logical_session_record_cache_last_sessions_collection_job_duration_seconds", 1e-3, []string{"logicalSessionRecordCache", "lastSessionsCollectionJobDurationMillis"}},
+		{"mongodb_server_status_logical_session_record_cache_last_sessions_collection_job_duration_milliseconds", 1, []string{"logicalSessionRecordCache", "lastSessionsCollectionJobDurationMillis"}},
 		{"mongodb_server_status_transactions_current_open", 1, []string{"transactions", "currentOpen"}},
 		{"mongodb_server_status_transactions_total_committed_total", 1, []string{"transactions", "totalCommitted"}},
 		{"mongodb_server_status_read_concern_counters_non_transaction_ops_majority_total", 1, []string{"readConcernCounters", "nonTransactionOps", "majority"}},
-		{"mongodb_server_status_oplog_truncation_total_time_truncating_seconds", 1e-6, []string{"oplogTruncation", "totalTimeTruncatingMicros"}},
+		{"mongodb_server_status_oplog_truncation_time_truncating_milliseconds_total", 1e-3, []string{"oplogTruncation", "totalTimeTruncatingMicros"}},
 		{"mongodb_server_status_oplog_truncation_truncate_count_total", 1, []string{"oplogTruncation", "truncateCount"}},
 		{"mongodb_server_status_repl_rbid", 1, []string{"repl", "rbid"}},
 	}
@@ -312,7 +312,7 @@ func TestNetworkSecurityAndStorageCoverage(t *testing.T) {
 		{"mongodb_server_status_network_physical_bytes_in_total", nil, 1, []string{"network", "physicalBytesIn"}},
 		{"mongodb_server_status_network_num_slow_ssloperations_total", nil, 1, []string{"network", "numSlowSSLOperations"}},
 		{"mongodb_server_status_network_tcp_fast_open_server_supported", nil, 1, []string{"network", "tcpFastOpen", "serverSupported"}},
-		{"mongodb_server_status_security_sslserver_certificate_expiration_date_seconds", nil, 1e-3, []string{"security", "SSLServerCertificateExpirationDate"}},
+		{"mongodb_server_status_security_sslserver_certificate_expiration_date_milliseconds", nil, 1, []string{"security", "SSLServerCertificateExpirationDate"}},
 		{"mongodb_server_status_storage_engine_supports_committed_reads", nil, 1, []string{"storageEngine", "supportsCommittedReads"}},
 		{"mongodb_server_status_storage_engine_drop_pending_idents", nil, 1, []string{"storageEngine", "dropPendingIdents"}},
 		{"mongodb_server_status_network_compression_bytes_total", map[string]string{"compressor": "zstd", "operation": "compressor", "direction": "in"}, 1, []string{"network", "compression", "zstd", "compressor", "bytesIn"}},
@@ -331,16 +331,8 @@ func TestSelectedWiredTigerCoverage(t *testing.T) {
 			t.Errorf("duplicate modern family %s remains", family)
 		}
 	}
-	checks := []struct {
-		family string
-		path   []string
-	}{
-		{"mongodb_server_status_wired_tiger_snapshot_window_settings_total_number_of_snapshot_too_old_errors_total", []string{"wiredTiger", "snapshot-window-settings", "total number of SnapshotTooOld errors"}},
-		{"mongodb_server_status_wired_tiger_snapshot_window_settings_current_available_snapshot_window_size_in_seconds", []string{"wiredTiger", "snapshot-window-settings", "current available snapshot window size in seconds"}},
-	}
-	for _, check := range checks {
-		assertFixtureMetricValue(t, primary, raw, check.family, nil, 1, check.path...)
-	}
+	assertFixtureMetricValue(t, primary, raw, "mongodb_server_status_wired_tiger_snapshot_window_settings_total_number_of_snapshot_too_old_errors_total", nil, 1, "wiredTiger", "snapshot-window-settings", "total number of SnapshotTooOld errors")
+	assertFixtureMetricValue(t, primary, raw, "mongodb_server_status_wired_tiger_snapshot_window_settings_current_available_snapshot_window_size_milliseconds", nil, 1000, "wiredTiger", "snapshot-window-settings", "current available snapshot window size in seconds")
 	contract, paths := loadCoverageInputs(t)
 	if err := contract.Audit(paths); err != nil {
 		t.Fatal(err)
