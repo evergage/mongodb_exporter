@@ -1,0 +1,1316 @@
+{
+  "metrics": {
+    "aggStageCounters": {
+      "$_addReshardingResumeId": 0,
+      "$_internalAllCollectionStats": 1,
+      "$_internalApplyOplogUpdate": 2,
+      "$_internalBoundedSort": 3,
+      "$_internalChangeStreamAddPostImage": 4,
+      "$_internalChangeStreamAddPreImage": 5,
+      "$_internalChangeStreamCheckInvalidate": 6,
+      "$_internalChangeStreamCheckResumability": 7,
+      "$_internalChangeStreamCheckTopologyChange": 8,
+      "$_internalChangeStreamHandleTopologyChange": 9,
+      "$_internalChangeStreamOplogMatch": 10,
+      "$_internalChangeStreamTransform": 11,
+      "$_internalChangeStreamUnwindTransaction": 12,
+      "$_internalComputeGeoNearDistance": 13,
+      "$_internalConvertBucketIndexStats": 14,
+      "$_internalDensify": 15,
+      "$_internalFindAndModifyImageLookup": 16,
+      "$_internalInhibitOptimization": 17,
+      "$_internalReshardingIterateTransaction": 18,
+      "$_internalReshardingOwnershipMatch": 19,
+      "$_internalSetWindowFields": 20,
+      "$_internalShardServerInfo": 21,
+      "$_internalShredDocuments": 22,
+      "$_internalSplitPipeline": 23,
+      "$_internalStreamingGroup": 24,
+      "$_internalUnpackBucket": 25,
+      "$_unpackBucket": 26,
+      "$addFields": 27,
+      "$bucket": 28,
+      "$bucketAuto": 29,
+      "$changeStream": 30,
+      "$changeStreamSplitLargeEvent": 31,
+      "$collStats": 32,
+      "$count": 33,
+      "$currentOp": 34,
+      "$densify": 35,
+      "$documents": 36,
+      "$facet": 37,
+      "$fill": 38,
+      "$geoNear": 39,
+      "$graphLookup": 40,
+      "$group": 41,
+      "$indexStats": 42,
+      "$limit": 43,
+      "$listCachedAndActiveUsers": 44,
+      "$listCatalog": 45,
+      "$listLocalSessions": 46,
+      "$listSearchIndexes": 47,
+      "$listSessions": 48,
+      "$lookup": 49,
+      "$match": 50,
+      "$merge": 51,
+      "$mergeCursors": 52,
+      "$operationMetrics": 53,
+      "$out": 54,
+      "$planCacheStats": 55,
+      "$project": 56,
+      "$queryStats": 57,
+      "$queue": 58,
+      "$redact": 59,
+      "$replaceRoot": 60,
+      "$replaceWith": 61,
+      "$sample": 62,
+      "$search": 63,
+      "$searchMeta": 64,
+      "$set": 65,
+      "$setVariableFromSubPipeline": 66,
+      "$setWindowFields": 67,
+      "$shardedDataDistribution": 68,
+      "$skip": 69,
+      "$sort": 70,
+      "$sortByCount": 71,
+      "$unionWith": 72,
+      "$unset": 73,
+      "$unwind": 74,
+      "$vectorSearch": 75
+    },
+    "commands": {
+      "<UNKNOWN>": 76,
+      "_addShard": {
+        "failed": 77,
+        "total": 78
+      },
+      "_configsvrAbortReshardCollection": {
+        "failed": 79,
+        "total": 80
+      },
+      "_configsvrAddShard": {
+        "failed": 81,
+        "total": 82
+      },
+      "_configsvrAddShardToZone": {
+        "failed": 83,
+        "total": 84
+      },
+      "_configsvrBalancerCollectionStatus": {
+        "failed": 85,
+        "total": 86
+      },
+      "_configsvrBalancerStart": {
+        "failed": 87,
+        "total": 88
+      },
+      "_configsvrBalancerStatus": {
+        "failed": 89,
+        "total": 90
+      },
+      "_configsvrBalancerStop": {
+        "failed": 91,
+        "total": 92
+      },
+      "_configsvrCleanupReshardCollection": {
+        "failed": 93,
+        "total": 94
+      },
+      "_configsvrClearJumboFlag": {
+        "failed": 95,
+        "total": 96
+      },
+      "_configsvrCollMod": {
+        "failed": 97,
+        "total": 98
+      },
+      "_configsvrCommitChunkMigration": {
+        "failed": 99,
+        "total": 100
+      },
+      "_configsvrCommitChunkSplit": {
+        "failed": 101,
+        "total": 102
+      },
+      "_configsvrCommitChunksMerge": {
+        "failed": 103,
+        "total": 104
+      },
+      "_configsvrCommitMovePrimary": {
+        "failed": 105,
+        "total": 106
+      },
+      "_configsvrCommitReshardCollection": {
+        "failed": 107,
+        "total": 108
+      },
+      "_configsvrConfigureCollectionBalancing": {
+        "failed": 109,
+        "total": 110
+      },
+      "_configsvrCreateDatabase": {
+        "failed": 111,
+        "total": 112
+      },
+      "_configsvrEnsureChunkVersionIsGreaterThan": {
+        "failed": 113,
+        "total": 114
+      },
+      "_configsvrMoveChunk": {
+        "failed": 115,
+        "total": 116
+      },
+      "_configsvrMoveRange": {
+        "failed": 117,
+        "total": 118
+      },
+      "_configsvrRefineCollectionShardKey": {
+        "failed": 119,
+        "total": 120
+      },
+      "_configsvrRemoveChunks": {
+        "failed": 121,
+        "total": 122
+      },
+      "_configsvrRemoveShard": {
+        "failed": 123,
+        "total": 124
+      },
+      "_configsvrRemoveShardFromZone": {
+        "failed": 125,
+        "total": 126
+      },
+      "_configsvrRemoveTags": {
+        "failed": 127,
+        "total": 128
+      },
+      "_configsvrRenameCollectionMetadata": {
+        "failed": 129,
+        "total": 130
+      },
+      "_configsvrRepairShardedCollectionChunksHistory": {
+        "failed": 131,
+        "total": 132
+      },
+      "_configsvrReshardCollection": {
+        "failed": 133,
+        "total": 134
+      },
+      "_configsvrRunRestore": {
+        "failed": 135,
+        "total": 136
+      },
+      "_configsvrSetAllowMigrations": {
+        "failed": 137,
+        "total": 138
+      },
+      "_configsvrSetClusterParameter": {
+        "failed": 139,
+        "total": 140
+      },
+      "_configsvrSetUserWriteBlockMode": {
+        "failed": 141,
+        "total": 142
+      },
+      "_configsvrUpdateZoneKeyRange": {
+        "failed": 143,
+        "total": 144
+      },
+      "_flushDatabaseCacheUpdates": {
+        "failed": 145,
+        "total": 146
+      },
+      "_flushDatabaseCacheUpdatesWithWriteConcern": {
+        "failed": 147,
+        "total": 148
+      },
+      "_flushReshardingStateChange": {
+        "failed": 149,
+        "total": 150
+      },
+      "_flushRoutingTableCacheUpdates": {
+        "failed": 151,
+        "total": 152
+      },
+      "_flushRoutingTableCacheUpdatesWithWriteConcern": {
+        "failed": 153,
+        "total": 154
+      },
+      "_getNextSessionMods": {
+        "failed": 155,
+        "total": 156
+      },
+      "_getUserCacheGeneration": {
+        "failed": 157,
+        "total": 158
+      },
+      "_isSelf": {
+        "failed": 159,
+        "total": 160
+      },
+      "_killOperations": {
+        "failed": 161,
+        "total": 162
+      },
+      "_mergeAuthzCollections": {
+        "failed": 163,
+        "total": 164
+      },
+      "_migrateClone": {
+        "failed": 165,
+        "total": 166
+      },
+      "_recvChunkAbort": {
+        "failed": 167,
+        "total": 168
+      },
+      "_recvChunkCommit": {
+        "failed": 169,
+        "total": 170
+      },
+      "_recvChunkReleaseCritSec": {
+        "failed": 171,
+        "total": 172
+      },
+      "_recvChunkStart": {
+        "failed": 173,
+        "total": 174
+      },
+      "_recvChunkStatus": {
+        "failed": 175,
+        "total": 176
+      },
+      "_shardsvrAbortReshardCollection": {
+        "failed": 177,
+        "total": 178
+      },
+      "_shardsvrCleanupReshardCollection": {
+        "failed": 179,
+        "total": 180
+      },
+      "_shardsvrCloneCatalogData": {
+        "failed": 181,
+        "total": 182
+      },
+      "_shardsvrCollMod": {
+        "failed": 183,
+        "total": 184
+      },
+      "_shardsvrCollModParticipant": {
+        "failed": 185,
+        "total": 186
+      },
+      "_shardsvrCommitReshardCollection": {
+        "failed": 187,
+        "total": 188
+      },
+      "_shardsvrCompactStructuredEncryptionData": {
+        "failed": 189,
+        "total": 190
+      },
+      "_shardsvrCreateCollection": {
+        "failed": 191,
+        "total": 192
+      },
+      "_shardsvrCreateCollectionParticipant": {
+        "failed": 193,
+        "total": 194
+      },
+      "_shardsvrDropCollection": {
+        "failed": 195,
+        "total": 196
+      },
+      "_shardsvrDropCollectionIfUUIDNotMatching": {
+        "failed": 197,
+        "total": 198
+      },
+      "_shardsvrDropCollectionParticipant": {
+        "failed": 199,
+        "total": 200
+      },
+      "_shardsvrDropDatabase": {
+        "failed": 201,
+        "total": 202
+      },
+      "_shardsvrDropDatabaseParticipant": {
+        "failed": 203,
+        "total": 204
+      },
+      "_shardsvrDropIndexes": {
+        "failed": 205,
+        "total": 206
+      },
+      "_shardsvrGetStatsForBalancing": {
+        "failed": 207,
+        "total": 208
+      },
+      "_shardsvrJoinMigrations": {
+        "failed": 209,
+        "total": 210
+      },
+      "_shardsvrMovePrimary": {
+        "failed": 211,
+        "total": 212
+      },
+      "_shardsvrMoveRange": {
+        "failed": 213,
+        "total": 214
+      },
+      "_shardsvrParticipantBlock": {
+        "failed": 215,
+        "total": 216
+      },
+      "_shardsvrRefineCollectionShardKey": {
+        "failed": 217,
+        "total": 218
+      },
+      "_shardsvrRenameCollection": {
+        "failed": 219,
+        "total": 220
+      },
+      "_shardsvrRenameCollectionParticipant": {
+        "failed": 221,
+        "total": 222
+      },
+      "_shardsvrRenameCollectionParticipantUnblock": {
+        "failed": 223,
+        "total": 224
+      },
+      "_shardsvrReshardCollection": {
+        "failed": 225,
+        "total": 226
+      },
+      "_shardsvrReshardingOperationTime": {
+        "failed": 227,
+        "total": 228
+      },
+      "_shardsvrSetAllowMigrations": {
+        "failed": 229,
+        "total": 230
+      },
+      "_shardsvrSetClusterParameter": {
+        "failed": 231,
+        "total": 232
+      },
+      "_shardsvrSetUserWriteBlockMode": {
+        "failed": 233,
+        "total": 234
+      },
+      "_transferMods": {
+        "failed": 235,
+        "total": 236
+      },
+      "abortShardSplit": {
+        "failed": 237,
+        "total": 238
+      },
+      "abortTransaction": {
+        "failed": 239,
+        "total": 240
+      },
+      "aggregate": {
+        "failed": 241,
+        "total": 242
+      },
+      "appendOplogNote": {
+        "failed": 243,
+        "total": 244
+      },
+      "applyOps": {
+        "failed": 245,
+        "total": 246
+      },
+      "authenticate": {
+        "failed": 247,
+        "total": 248
+      },
+      "autoSplitVector": {
+        "failed": 249,
+        "total": 250
+      },
+      "availableQueryOptions": {
+        "failed": 251,
+        "total": 252
+      },
+      "buildInfo": {
+        "failed": 253,
+        "total": 254
+      },
+      "checkShardingIndex": {
+        "failed": 255,
+        "total": 256
+      },
+      "cleanupOrphaned": {
+        "failed": 257,
+        "total": 258
+      },
+      "cloneCollectionAsCapped": {
+        "failed": 259,
+        "total": 260
+      },
+      "clusterAbortTransaction": {
+        "failed": 261,
+        "total": 262
+      },
+      "clusterAggregate": {
+        "failed": 263,
+        "total": 264
+      },
+      "clusterCommitTransaction": {
+        "failed": 265,
+        "total": 266
+      },
+      "clusterDelete": {
+        "failed": 267,
+        "total": 268
+      },
+      "clusterFind": {
+        "failed": 269,
+        "total": 270
+      },
+      "clusterGetMore": {
+        "failed": 271,
+        "total": 272
+      },
+      "clusterInsert": {
+        "failed": 273,
+        "total": 274
+      },
+      "clusterUpdate": {
+        "arrayFilters": 275,
+        "failed": 276,
+        "pipeline": 277,
+        "total": 278
+      },
+      "collMod": {
+        "failed": 279,
+        "total": 280,
+        "validator": {
+          "failed": 281,
+          "jsonSchema": 282,
+          "total": 283
+        }
+      },
+      "collStats": {
+        "failed": 284,
+        "total": 285
+      },
+      "commitShardSplit": {
+        "failed": 286,
+        "total": 287
+      },
+      "commitTransaction": {
+        "failed": 288,
+        "total": 289
+      },
+      "compact": {
+        "failed": 290,
+        "total": 291
+      },
+      "compactStructuredEncryptionData": {
+        "failed": 292,
+        "total": 293
+      },
+      "connPoolStats": {
+        "failed": 294,
+        "total": 295
+      },
+      "connPoolSync": {
+        "failed": 296,
+        "total": 297
+      },
+      "connectionStatus": {
+        "failed": 298,
+        "total": 299
+      },
+      "convertToCapped": {
+        "failed": 300,
+        "total": 301
+      },
+      "coordinateCommitTransaction": {
+        "failed": 302,
+        "total": 303
+      },
+      "count": {
+        "failed": 304,
+        "total": 305
+      },
+      "create": {
+        "failed": 306,
+        "total": 307,
+        "validator": {
+          "failed": 308,
+          "jsonSchema": 309,
+          "total": 310
+        }
+      },
+      "createIndexes": {
+        "failed": 311,
+        "total": 312
+      },
+      "createRole": {
+        "failed": 313,
+        "total": 314
+      },
+      "createUser": {
+        "failed": 315,
+        "total": 316
+      },
+      "currentOp": {
+        "failed": 317,
+        "total": 318
+      },
+      "dataSize": {
+        "failed": 319,
+        "total": 320
+      },
+      "dbCheck": {
+        "failed": 321,
+        "total": 322
+      },
+      "dbHash": {
+        "failed": 323,
+        "total": 324
+      },
+      "dbStats": {
+        "failed": 325,
+        "total": 326
+      },
+      "delete": {
+        "failed": 327,
+        "total": 328
+      },
+      "distinct": {
+        "failed": 329,
+        "total": 330
+      },
+      "donorAbortMigration": {
+        "failed": 331,
+        "total": 332
+      },
+      "donorForgetMigration": {
+        "failed": 333,
+        "total": 334
+      },
+      "donorStartMigration": {
+        "failed": 335,
+        "total": 336
+      },
+      "driverOIDTest": {
+        "failed": 337,
+        "total": 338
+      },
+      "drop": {
+        "failed": 339,
+        "total": 340
+      },
+      "dropAllRolesFromDatabase": {
+        "failed": 341,
+        "total": 342
+      },
+      "dropAllUsersFromDatabase": {
+        "failed": 343,
+        "total": 344
+      },
+      "dropConnections": {
+        "failed": 345,
+        "total": 346
+      },
+      "dropDatabase": {
+        "failed": 347,
+        "total": 348
+      },
+      "dropIndexes": {
+        "failed": 349,
+        "total": 350
+      },
+      "dropRole": {
+        "failed": 351,
+        "total": 352
+      },
+      "dropUser": {
+        "failed": 353,
+        "total": 354
+      },
+      "endSessions": {
+        "failed": 355,
+        "total": 356
+      },
+      "explain": {
+        "failed": 357,
+        "total": 358
+      },
+      "features": {
+        "failed": 359,
+        "total": 360
+      },
+      "filemd5": {
+        "failed": 361,
+        "total": 362
+      },
+      "find": {
+        "failed": 363,
+        "total": 364
+      },
+      "findAndModify": {
+        "arrayFilters": 365,
+        "failed": 366,
+        "pipeline": 367,
+        "total": 368
+      },
+      "flushRouterConfig": {
+        "failed": 369,
+        "total": 370
+      },
+      "forgetShardSplit": {
+        "failed": 371,
+        "total": 372
+      },
+      "fsync": {
+        "failed": 373,
+        "total": 374
+      },
+      "fsyncUnlock": {
+        "failed": 375,
+        "total": 376
+      },
+      "getClusterParameter": {
+        "failed": 377,
+        "total": 378
+      },
+      "getCmdLineOpts": {
+        "failed": 379,
+        "total": 380
+      },
+      "getDatabaseVersion": {
+        "failed": 381,
+        "total": 382
+      },
+      "getDefaultRWConcern": {
+        "failed": 383,
+        "total": 384
+      },
+      "getDiagnosticData": {
+        "failed": 385,
+        "total": 386
+      },
+      "getLastError": {
+        "failed": 387,
+        "total": 388
+      },
+      "getLog": {
+        "failed": 389,
+        "total": 390
+      },
+      "getMore": {
+        "failed": 391,
+        "total": 392
+      },
+      "getParameter": {
+        "failed": 393,
+        "total": 394
+      },
+      "getShardMap": {
+        "failed": 395,
+        "total": 396
+      },
+      "getShardVersion": {
+        "failed": 397,
+        "total": 398
+      },
+      "getnonce": {
+        "failed": 399,
+        "total": 400
+      },
+      "grantPrivilegesToRole": {
+        "failed": 401,
+        "total": 402
+      },
+      "grantRolesToRole": {
+        "failed": 403,
+        "total": 404
+      },
+      "grantRolesToUser": {
+        "failed": 405,
+        "total": 406
+      },
+      "hello": {
+        "failed": 407,
+        "total": 408
+      },
+      "hostInfo": {
+        "failed": 409,
+        "total": 410
+      },
+      "insert": {
+        "failed": 411,
+        "total": 412
+      },
+      "internalRenameIfOptionsAndIndexesMatch": {
+        "failed": 413,
+        "total": 414
+      },
+      "invalidateUserCache": {
+        "failed": 415,
+        "total": 416
+      },
+      "isMaster": {
+        "failed": 417,
+        "total": 418
+      },
+      "killAllSessions": {
+        "failed": 419,
+        "total": 420
+      },
+      "killAllSessionsByPattern": {
+        "failed": 421,
+        "total": 422
+      },
+      "killCursors": {
+        "failed": 423,
+        "total": 424
+      },
+      "killOp": {
+        "failed": 425,
+        "total": 426
+      },
+      "killSessions": {
+        "failed": 427,
+        "total": 428
+      },
+      "listCollections": {
+        "failed": 429,
+        "total": 430
+      },
+      "listCommands": {
+        "failed": 431,
+        "total": 432
+      },
+      "listDatabases": {
+        "failed": 433,
+        "total": 434
+      },
+      "listIndexes": {
+        "failed": 435,
+        "total": 436
+      },
+      "lockInfo": {
+        "failed": 437,
+        "total": 438
+      },
+      "logRotate": {
+        "failed": 439,
+        "total": 440
+      },
+      "logout": {
+        "failed": 441,
+        "total": 442
+      },
+      "mapReduce": {
+        "failed": 443,
+        "total": 444
+      },
+      "mergeChunks": {
+        "failed": 445,
+        "total": 446
+      },
+      "ping": {
+        "failed": 447,
+        "total": 448
+      },
+      "planCacheClear": {
+        "failed": 449,
+        "total": 450
+      },
+      "planCacheClearFilters": {
+        "failed": 451,
+        "total": 452
+      },
+      "planCacheListFilters": {
+        "failed": 453,
+        "total": 454
+      },
+      "planCacheSetFilter": {
+        "failed": 455,
+        "total": 456
+      },
+      "prepareTransaction": {
+        "failed": 457,
+        "total": 458
+      },
+      "profile": {
+        "failed": 459,
+        "total": 460
+      },
+      "reIndex": {
+        "failed": 461,
+        "total": 462
+      },
+      "recipientForgetMigration": {
+        "failed": 463,
+        "total": 464
+      },
+      "recipientSyncData": {
+        "failed": 465,
+        "total": 466
+      },
+      "recipientVoteImportedFiles": {
+        "failed": 467,
+        "total": 468
+      },
+      "refreshSessions": {
+        "failed": 469,
+        "total": 470
+      },
+      "renameCollection": {
+        "failed": 471,
+        "total": 472
+      },
+      "replSetAbortPrimaryCatchUp": {
+        "failed": 473,
+        "total": 474
+      },
+      "replSetFreeze": {
+        "failed": 475,
+        "total": 476
+      },
+      "replSetGetConfig": {
+        "failed": 477,
+        "total": 478
+      },
+      "replSetGetRBID": {
+        "failed": 479,
+        "total": 480
+      },
+      "replSetGetStatus": {
+        "failed": 481,
+        "total": 482
+      },
+      "replSetHeartbeat": {
+        "failed": 483,
+        "total": 484
+      },
+      "replSetInitiate": {
+        "failed": 485,
+        "total": 486
+      },
+      "replSetMaintenance": {
+        "failed": 487,
+        "total": 488
+      },
+      "replSetReconfig": {
+        "failed": 489,
+        "total": 490
+      },
+      "replSetRequestVotes": {
+        "failed": 491,
+        "total": 492
+      },
+      "replSetResizeOplog": {
+        "failed": 493,
+        "total": 494
+      },
+      "replSetStepDown": {
+        "failed": 495,
+        "total": 496
+      },
+      "replSetStepDownWithForce": {
+        "failed": 497,
+        "total": 498
+      },
+      "replSetStepUp": {
+        "failed": 499,
+        "total": 500
+      },
+      "replSetSyncFrom": {
+        "failed": 501,
+        "total": 502
+      },
+      "replSetUpdatePosition": {
+        "failed": 503,
+        "total": 504
+      },
+      "revokePrivilegesFromRole": {
+        "failed": 505,
+        "total": 506
+      },
+      "revokeRolesFromRole": {
+        "failed": 507,
+        "total": 508
+      },
+      "revokeRolesFromUser": {
+        "failed": 509,
+        "total": 510
+      },
+      "rolesInfo": {
+        "failed": 511,
+        "total": 512
+      },
+      "rotateCertificates": {
+        "failed": 513,
+        "total": 514
+      },
+      "saslContinue": {
+        "failed": 515,
+        "total": 516
+      },
+      "saslStart": {
+        "failed": 517,
+        "total": 518
+      },
+      "serverStatus": {
+        "failed": 519,
+        "total": 520
+      },
+      "setClusterParameter": {
+        "failed": 521,
+        "total": 522
+      },
+      "setDefaultRWConcern": {
+        "failed": 523,
+        "total": 524
+      },
+      "setFeatureCompatibilityVersion": {
+        "failed": 525,
+        "total": 526
+      },
+      "setIndexCommitQuorum": {
+        "failed": 527,
+        "total": 528
+      },
+      "setParameter": {
+        "failed": 529,
+        "total": 530
+      },
+      "setProfilingFilterGlobally": {
+        "failed": 531,
+        "total": 532
+      },
+      "setShardVersion": {
+        "failed": 533,
+        "total": 534
+      },
+      "setUserWriteBlockMode": {
+        "failed": 535,
+        "total": 536
+      },
+      "shardingState": {
+        "failed": 537,
+        "total": 538
+      },
+      "shutdown": {
+        "failed": 539,
+        "total": 540
+      },
+      "splitChunk": {
+        "failed": 541,
+        "total": 542
+      },
+      "splitVector": {
+        "failed": 543,
+        "total": 544
+      },
+      "startRecordingTraffic": {
+        "failed": 545,
+        "total": 546
+      },
+      "startSession": {
+        "failed": 547,
+        "total": 548
+      },
+      "stopRecordingTraffic": {
+        "failed": 549,
+        "total": 550
+      },
+      "top": {
+        "failed": 551,
+        "total": 552
+      },
+      "update": {
+        "arrayFilters": 553,
+        "failed": 554,
+        "pipeline": 555,
+        "total": 556
+      },
+      "updateRole": {
+        "failed": 557,
+        "total": 558
+      },
+      "updateUser": {
+        "failed": 559,
+        "total": 560
+      },
+      "usersInfo": {
+        "failed": 561,
+        "total": 562
+      },
+      "validate": {
+        "failed": 563,
+        "total": 564
+      },
+      "validateDBMetadata": {
+        "failed": 565,
+        "total": 566
+      },
+      "voteCommitIndexBuild": {
+        "failed": 567,
+        "total": 568
+      },
+      "waitForFailPoint": {
+        "failed": 569,
+        "total": 570
+      },
+      "whatsmyuri": {
+        "failed": 571,
+        "total": 572
+      }
+    },
+    "operatorCounters": {
+      "expressions": {
+        "$_internalFindAllValuesAtPath": 573,
+        "$_internalFleEq": 574,
+        "$_internalJsEmit": 575,
+        "$_internalKeyStringValue": 576,
+        "$abs": 577,
+        "$acos": 578,
+        "$acosh": 579,
+        "$add": 580,
+        "$allElementsTrue": 581,
+        "$and": 582,
+        "$anyElementTrue": 583,
+        "$arrayElemAt": 584,
+        "$arrayToObject": 585,
+        "$asin": 586,
+        "$asinh": 587,
+        "$atan": 588,
+        "$atan2": 589,
+        "$atanh": 590,
+        "$avg": 591,
+        "$binarySize": 592,
+        "$bsonSize": 593,
+        "$ceil": 594,
+        "$cmp": 595,
+        "$concat": 596,
+        "$concatArrays": 597,
+        "$cond": 598,
+        "$const": 599,
+        "$convert": 600,
+        "$cos": 601,
+        "$cosh": 602,
+        "$dateAdd": 603,
+        "$dateDiff": 604,
+        "$dateFromParts": 605,
+        "$dateFromString": 606,
+        "$dateSubtract": 607,
+        "$dateToParts": 608,
+        "$dateToString": 609,
+        "$dateTrunc": 610,
+        "$dayOfMonth": 611,
+        "$dayOfWeek": 612,
+        "$dayOfYear": 613,
+        "$degreesToRadians": 614,
+        "$divide": 615,
+        "$eq": 616,
+        "$exp": 617,
+        "$filter": 618,
+        "$first": 619,
+        "$firstN": 620,
+        "$floor": 621,
+        "$function": 622,
+        "$getField": 623,
+        "$gt": 624,
+        "$gte": 625,
+        "$hour": 626,
+        "$ifNull": 627,
+        "$in": 628,
+        "$indexOfArray": 629,
+        "$indexOfBytes": 630,
+        "$indexOfCP": 631,
+        "$isArray": 632,
+        "$isNumber": 633,
+        "$isoDayOfWeek": 634,
+        "$isoWeek": 635,
+        "$isoWeekYear": 636,
+        "$last": 637,
+        "$lastN": 638,
+        "$let": 639,
+        "$literal": 640,
+        "$ln": 641,
+        "$log": 642,
+        "$log10": 643,
+        "$lt": 644,
+        "$lte": 645,
+        "$ltrim": 646,
+        "$map": 647,
+        "$max": 648,
+        "$maxN": 649,
+        "$mergeObjects": 650,
+        "$meta": 651,
+        "$millisecond": 652,
+        "$min": 653,
+        "$minN": 654,
+        "$minute": 655,
+        "$mod": 656,
+        "$month": 657,
+        "$multiply": 658,
+        "$ne": 659,
+        "$not": 660,
+        "$objectToArray": 661,
+        "$or": 662,
+        "$pow": 663,
+        "$radiansToDegrees": 664,
+        "$rand": 665,
+        "$range": 666,
+        "$reduce": 667,
+        "$regexFind": 668,
+        "$regexFindAll": 669,
+        "$regexMatch": 670,
+        "$replaceAll": 671,
+        "$replaceOne": 672,
+        "$reverseArray": 673,
+        "$round": 674,
+        "$rtrim": 675,
+        "$second": 676,
+        "$setDifference": 677,
+        "$setEquals": 678,
+        "$setField": 679,
+        "$setIntersection": 680,
+        "$setIsSubset": 681,
+        "$setUnion": 682,
+        "$sin": 683,
+        "$sinh": 684,
+        "$size": 685,
+        "$slice": 686,
+        "$sortArray": 687,
+        "$split": 688,
+        "$sqrt": 689,
+        "$stdDevPop": 690,
+        "$stdDevSamp": 691,
+        "$strLenBytes": 692,
+        "$strLenCP": 693,
+        "$strcasecmp": 694,
+        "$substr": 695,
+        "$substrBytes": 696,
+        "$substrCP": 697,
+        "$subtract": 698,
+        "$sum": 699,
+        "$switch": 700,
+        "$tan": 701,
+        "$tanh": 702,
+        "$toBool": 703,
+        "$toDate": 704,
+        "$toDecimal": 705,
+        "$toDouble": 706,
+        "$toHashedIndexKey": 707,
+        "$toInt": 708,
+        "$toLong": 709,
+        "$toLower": 710,
+        "$toObjectId": 711,
+        "$toString": 712,
+        "$toUpper": 713,
+        "$trim": 714,
+        "$trunc": 715,
+        "$tsIncrement": 716,
+        "$tsSecond": 717,
+        "$type": 718,
+        "$unsetField": 719,
+        "$week": 720,
+        "$year": 721,
+        "$zip": 722
+      },
+      "groupAccumulators": {
+        "$_internalJsReduce": 723,
+        "$accumulator": 724,
+        "$addToSet": 725,
+        "$avg": 726,
+        "$bottom": 727,
+        "$bottomN": 728,
+        "$count": 729,
+        "$first": 730,
+        "$firstN": 731,
+        "$last": 732,
+        "$lastN": 733,
+        "$max": 734,
+        "$maxN": 735,
+        "$mergeObjects": 736,
+        "$min": 737,
+        "$minN": 738,
+        "$push": 739,
+        "$stdDevPop": 740,
+        "$stdDevSamp": 741,
+        "$sum": 742,
+        "$top": 743,
+        "$topN": 744
+      },
+      "match": {
+        "$all": 745,
+        "$alwaysFalse": 746,
+        "$alwaysTrue": 747,
+        "$and": 748,
+        "$bitsAllClear": 749,
+        "$bitsAllSet": 750,
+        "$bitsAnyClear": 751,
+        "$bitsAnySet": 752,
+        "$comment": 753,
+        "$elemMatch": 754,
+        "$eq": 755,
+        "$exists": 756,
+        "$expr": 757,
+        "$geoIntersects": 758,
+        "$geoWithin": 759,
+        "$gt": 760,
+        "$gte": 761,
+        "$in": 762,
+        "$jsonSchema": 763,
+        "$lt": 764,
+        "$lte": 765,
+        "$mod": 766,
+        "$ne": 767,
+        "$near": 768,
+        "$nearSphere": 769,
+        "$nin": 770,
+        "$nor": 771,
+        "$not": 772,
+        "$or": 773,
+        "$regex": 774,
+        "$sampleRate": 775,
+        "$size": 776,
+        "$text": 777,
+        "$type": 778,
+        "$where": 779
+      },
+      "windowAccumulators": {
+        "$addToSet": 780,
+        "$avg": 781,
+        "$bottom": 782,
+        "$bottomN": 783,
+        "$count": 784,
+        "$covariancePop": 785,
+        "$covarianceSamp": 786,
+        "$denseRank": 787,
+        "$derivative": 788,
+        "$documentNumber": 789,
+        "$expMovingAvg": 790,
+        "$first": 791,
+        "$firstN": 792,
+        "$integral": 793,
+        "$last": 794,
+        "$lastN": 795,
+        "$linearFill": 796,
+        "$locf": 797,
+        "$max": 798,
+        "$maxN": 799,
+        "$min": 800,
+        "$minN": 801,
+        "$push": 802,
+        "$rank": 803,
+        "$shift": 804,
+        "$stdDevPop": 805,
+        "$stdDevSamp": 806,
+        "$sum": 807,
+        "$top": 808,
+        "$topN": 809
+      }
+    }
+  }
+}

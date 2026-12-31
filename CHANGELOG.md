@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Exact MongoDB 5.0.34 server-status coverage classifies all 1,904 reviewed scalar leaves, including 323 reviewed command leaves. Legacy ownership and reviewed identity or opaque-text drops remain explicit.
+- The MongoDB 5.0.34 fixtures produce 1,670 primary and 1,603 secondary samples with all detail metrics selected, including 495 modern WiredTiger samples per role.
+- The `--suppress.collectserverstatusv5` rollout switch disables only the modern metric module.
+- Moved modern WiredTiger metrics to `/metrics/detail` under `mongo_detail_wired_tiger_`. The same selectors now cover all modern metrics. Legacy WiredTiger metrics remain on `/metrics`.
+- Each path performs an independent request-time `serverStatus` command; there is no response cache or background polling. Suppressing the modern module keeps legacy `/metrics` output and makes detail unavailable before it queries MongoDB.
+- Added bounded first-seen path warnings for unrecognized command, aggregation stage, and operator fields. The existing family counters still count each observation.
+- Added 122 workload counters observed on MongoDB 6.0.29 to the existing command, command feature, aggregation stage and operator families. MongoDB 5 metrics keep their names and labels.
+
+### Changed
+- **Breaking for detail queries:** Timestamp and duration gauges now use `_milliseconds`, and cumulative durations use `_milliseconds_total`. Logical increments remain separate. WiredTiger pin ranges no longer expose packed timestamp differences. Legacy `/metrics` is unchanged.
+
+### Operations
+- The existing `job=mongodb` target remains on port `9216` at its `60s` interval. The optional vmagent target scrapes `/metrics/detail` independently.
+
+### Compatibility
+- Based on the deployed `0.11.2-evg1` dependency stack (MongoDB Go driver v1.8.6); existing collector flags and legacy metrics remain intact.
+- Release builds require the deployed Go 1.24.2 toolchain to preserve the existing `go_info` version label and time-series identity.
+
+### Fixed
+- Preserve release version, branch, revision, and build-user metadata with the current Go linker by correcting the inherited multi-architecture build flags.
 
 ## [0.11.2]
 ### Added

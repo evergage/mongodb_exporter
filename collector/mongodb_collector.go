@@ -34,13 +34,14 @@ const namespace = "mongodb"
 
 // MongodbCollectorOpts is the options of the mongodb collector.
 type MongodbCollectorOpts struct {
-	URI                      string
-	CollectDatabaseMetrics   bool
-	CollectCollectionMetrics bool
-	CollectTopMetrics        bool
-	CollectIndexUsageStats   bool
-	CollectConnPoolStats     bool
-	SuppressCollectShardingStatus    bool
+	URI                           string
+	CollectDatabaseMetrics        bool
+	CollectCollectionMetrics      bool
+	CollectTopMetrics             bool
+	CollectIndexUsageStats        bool
+	CollectConnPoolStats          bool
+	SuppressCollectShardingStatus bool
+	SuppressServerStatusV5        bool
 }
 
 func (in *MongodbCollectorOpts) toSessionOps() *shared.MongoSessionOpts {
@@ -67,7 +68,6 @@ type MongodbCollector struct {
 func NewMongodbCollector(opts *MongodbCollectorOpts) *MongodbCollector {
 	exporter := &MongodbCollector{
 		Opts: opts,
-
 		scrapesTotal: prometheus.NewCounter(prometheus.CounterOpts{
 			Namespace: namespace,
 			Subsystem: "exporter",
@@ -227,7 +227,7 @@ func (exporter *MongodbCollector) collectMongos(client *mongo.Client, ch chan<- 
 		serverStatus.Export(ch)
 	}
 
-	if !exporter.Opts.SuppressCollectShardingStatus  {
+	if !exporter.Opts.SuppressCollectShardingStatus {
 		log.Debug("Collecting Sharding Status")
 		shardingStatus := mongos.GetShardingStatus(client)
 		if shardingStatus != nil {
@@ -263,10 +263,7 @@ func (exporter *MongodbCollector) collectMongos(client *mongo.Client, ch chan<- 
 func (exporter *MongodbCollector) collectMongod(client *mongo.Client, ch chan<- prometheus.Metric) {
 	log.Debug("Collecting Server Status")
 	serverStatus := mongod.GetServerStatus(client)
-	if serverStatus != nil {
-		serverStatus.Export(ch)
-	}
-
+	exporter.collectMongodServerStatus(serverStatus, ch)
 	if exporter.Opts.CollectDatabaseMetrics {
 		log.Debug("Collecting Database Status From Mongod")
 		dbStatList := mongod.GetDatabaseStatList(client)
@@ -306,6 +303,13 @@ func (exporter *MongodbCollector) collectMongod(client *mongo.Client, ch chan<- 
 			connPoolStats.Export(ch)
 		}
 	}
+}
+
+func (exporter *MongodbCollector) collectMongodServerStatus(serverStatus *mongod.ServerStatus, ch chan<- prometheus.Metric) {
+	if serverStatus == nil {
+		return
+	}
+	serverStatus.Export(ch)
 }
 
 func (exporter *MongodbCollector) collectMongodReplSet(client *mongo.Client, ch chan<- prometheus.Metric) {
